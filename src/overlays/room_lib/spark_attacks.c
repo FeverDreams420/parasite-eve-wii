@@ -11,6 +11,7 @@
  * instantiates with other constants.
  */
 
+#include "pe1/byte_order.h"
 #include "pe1/gte.h"
 #include "pe1/geom_state.h"
 #include "pe1/fieldfx_task.h"
@@ -827,7 +828,7 @@ int RoomEffect_BeamSparkController(int mode, void *data, intptr_t argument) {
             line->b = fx->brightness;
             gte_stszotz(&depth);
             if ((u32)(depth - 1) < 0xFFF) {
-                gte_stsxy3(&line->x0, &line->x1, &scratch);
+                gte_stsxy3(PE1_GP0_WORD(line->x0), PE1_GP0_WORD(line->x1), &scratch);
                 FieldFx_LinkBlendedPacket(D_800B0E38.ordering[g_ActiveDrawSlot] + depth, line, 1);
             }
         }

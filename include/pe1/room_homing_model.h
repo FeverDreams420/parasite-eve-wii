@@ -1,6 +1,7 @@
 #ifndef PE1_ROOM_HOMING_MODEL_H
 #define PE1_ROOM_HOMING_MODEL_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/asset_find.h"
 #include "pe1/battle_context.h"
@@ -23,8 +24,7 @@
 typedef union RoomHomingModelCoord {
     s32 word;                     /* 16.16 */
     struct {
-        int fraction : 16;
-        int integer : 16;
+        PE1_LOW_HIGH(int fraction : 16, int integer : 16);
     } part;
 } RoomHomingModelCoord;
 

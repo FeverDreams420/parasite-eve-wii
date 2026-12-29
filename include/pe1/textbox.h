@@ -2,6 +2,7 @@
 #define PE1_TEXTBOX_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/render_packets.h"
 #include "pe1/render_prim.h"
 #include "pe1/field_bg_load.h"
@@ -18,8 +19,7 @@ typedef struct TextboxNumber {
 typedef union TextboxControl {
     s32 flags;
     struct {
-        u8 delay, elapsed;
-        u16 bits;
+        PE1_LOW_HIGH(PE1_LOW_HIGH(u8 delay, u8 elapsed), u16 bits);
     } parts;
 } TextboxControl;
 typedef struct TextboxEntry {

@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_BILLBOARD_H
 #define PE1_FIELD_BILLBOARD_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/gte_types.h"
 #include "pe1/projection_slot.h"
@@ -13,8 +14,7 @@
 typedef union FieldBillboardScreen {
     s32 word;
     struct {
-        s16 x;
-        s16 y;
+        PE1_GP0_HALVES(s16, x, y);
     } xy;
 } FieldBillboardScreen;
 

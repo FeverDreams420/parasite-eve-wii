@@ -1,6 +1,7 @@
 #ifndef PE1_GTE_H
 #define PE1_GTE_H
 
+#include "pe1/byte_order.h"
 #include "pe1/gte_types.h"
 #include <string.h>
 
@@ -28,6 +29,74 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
                        const void *s2, unsigned int xy2, const void *s3, unsigned int xy3,
                        int int_area);
 
+/* Memory transfers. A register pair such as VX0/VY0 is one 32-bit word with x
+ * in the low half, and so are two matrix elements or a colour (r lowest). In
+ * memory these are separate halfwords or bytes, so they are read and written
+ * one by one: lwc2/swc2 on the whole word would only be right on a
+ * little-endian CPU. PE1_GTE_AUDIT gives each kind of pointer its own type, so
+ * that a syntax check with warnings on lists what every call site passes. */
+#ifdef PE1_GTE_AUDIT
+typedef struct Pe1AuditShorts Pe1GteShorts;
+typedef struct Pe1AuditWords Pe1GteWords;
+typedef struct Pe1AuditMatrix Pe1GteMatrix;
+typedef struct Pe1AuditColor Pe1GteColor;
+#else
+typedef void Pe1GteShorts, Pe1GteWords, Pe1GteMatrix, Pe1GteColor;
+#endif
+
+static inline u32 Pe1_GteReadPair(const void *halves) {
+    u16 half[2];
+    memcpy(half, halves, sizeof(half));
+    return half[0] | (u32)half[1] << 16;
+}
+static inline void Pe1_GteWritePair(void *halves, u32 pair) {
+    u16 half[2] = {(u16)pair, (u16)(pair >> 16)};
+    memcpy(halves, half, sizeof(half));
+}
+/* x, y or z of a short vector at byte `offset`. */
+static inline void Pe1_GteLoadXY(unsigned reg, const volatile Pe1GteShorts *vector, unsigned offset) {
+    Psyz_GteDataWrite(reg, Pe1_GteReadPair((const u8 *)vector + offset));
+}
+static inline void Pe1_GteLoadZ(unsigned reg, const volatile Pe1GteShorts *vector, unsigned offset) {
+    s16 z;
+    memcpy(&z, (const u8 *)vector + offset, sizeof(z));
+    Psyz_GteDataWrite(reg, (u32)(s32)z);
+}
+/* V0 from three 32-bit values, keeping the low halves of x and y. */
+static inline void Pe1_GteLoadLongVector(const volatile Pe1GteWords *vector) {
+    u32 v[3];
+    memcpy(v, (const u8 *)vector, sizeof(v));
+    Psyz_GteDataWrite(0, (v[0] & 0xFFFF) | v[1] << 16);
+    Psyz_GteDataWrite(1, v[2]);
+}
+static inline void Pe1_GteLoadWord(unsigned reg, const volatile Pe1GteWords *source, unsigned offset) {
+    u32 word;
+    memcpy(&word, (const u8 *)source + offset, sizeof(word));
+    Psyz_GteDataWrite(reg, word);
+}
+static inline void Pe1_GteStoreWord(unsigned reg, volatile Pe1GteWords *out, unsigned offset) {
+    u32 word = Psyz_GteDataRead(reg);
+    memcpy((u8 *)out + offset, &word, sizeof(word));
+}
+/* The nine elements of a 3x3 matrix; the last register holds one element. */
+static inline void Pe1_GteLoadMatrix(unsigned reg, const volatile Pe1GteMatrix *matrix) {
+    for (unsigned i = 0; i < 5; ++i)
+        Psyz_GteCtrlWrite(reg + i, Pe1_GteReadPair((const u8 *)matrix + i * 4));
+}
+static inline void Pe1_GteReadMatrix(Pe1GteMatrix *out) {
+    for (unsigned i = 0; i < 5; ++i)
+        Pe1_GteWritePair((u8 *)out + i * 4, Psyz_GteCtrlRead(i));
+    for (unsigned i = 5; i < 8; ++i) {
+        u32 word = Psyz_GteCtrlRead(i);
+        memcpy((u8 *)out + i * 4, &word, sizeof(word));
+    }
+}
+/* A colour kept in memory as r, g, b, code. Colour results are stored as packed
+ * words, like screen points: they go into packets or tables of packed words. */
+static inline void Pe1_GteLoadColor(unsigned reg, const volatile Pe1GteColor *color, unsigned offset) {
+    Psyz_GteDataWrite(reg, Pe1_ReadLe32((const u8 *)color + offset));
+}
+
 /*
  * PSY-Q-style GTE operations.  Keep these macros limited to COP2 state and
  * commands; the calling function owns all normal CPU-side algorithmic work.
@@ -37,23 +106,22 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
  * Hazard slots are explicit at the call site, separate from the command. */
 #define GTE_INSN_LWC2_0_0 "lwc2 $0,0(%0)"
 #define GTE_INSN_LWC2_1_4 "lwc2 $1,4(%0)"
-#define gte_lwc2_0_0(ptr) \
-    do { u32 word; memcpy(&word, (ptr), 4); Psyz_GteDataWrite(0, word); } while (0)
-#define gte_lwc2_1_4(ptr) \
-    do { u32 word; memcpy(&word, (const u8 *)(ptr) + 4, 4); Psyz_GteDataWrite(1, word); } while (0)
-#define gte_lwc2_2_0(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 0, 4); Psyz_GteDataWrite(2, word); } while (0)
-#define gte_lwc2_3_4(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 4, 4); Psyz_GteDataWrite(3, word); } while (0)
-#define gte_lwc2_4_0(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 0, 4); Psyz_GteDataWrite(4, word); } while (0)
-#define gte_lwc2_5_4(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 4, 4); Psyz_GteDataWrite(5, word); } while (0)
+#define gte_lwc2_0_0(ptr) do { Pe1_GteLoadXY(0, ptr, 0); } while (0)
+#define gte_lwc2_1_4(ptr) do { Pe1_GteLoadZ(1, ptr, 4); } while (0)
+#define gte_lwc2_2_0(p) do { Pe1_GteLoadXY(2, p, 0); } while (0)
+#define gte_lwc2_3_4(p) do { Pe1_GteLoadZ(3, p, 4); } while (0)
+#define gte_lwc2_4_0(p) do { Pe1_GteLoadXY(4, p, 0); } while (0)
+#define gte_lwc2_5_4(p) do { Pe1_GteLoadZ(5, p, 4); } while (0)
 #define gte_rtpt_command() Psyz_GteCommand(0x4A280030u & 0x01ffffffu)
 #define gte_avsz3_command() Psyz_GteCommand(0x4B58002Du & 0x01ffffffu)
 #define gte_avsz4_command() Psyz_GteCommand(0x4B68002Eu & 0x01ffffffu)
 
-#define gte_swc2_11_16(ptr) do { u32 word = Psyz_GteDataRead(11); memcpy((u8 *)(ptr) + 16, &word, 4); } while (0)
+/* IR3 as the last matrix element, r33. */
+#define gte_swc2_11_16(ptr) Pe1_GteWritePair((u8 *)(ptr) + 16, Psyz_GteDataRead(11))
 
-#define gte_swc2_25_0(ptr) do { u32 word = Psyz_GteDataRead(25); memcpy((u8 *)(ptr) + 0, &word, 4); } while (0)
-#define gte_swc2_26_4(ptr) do { u32 word = Psyz_GteDataRead(26); memcpy((u8 *)(ptr) + 4, &word, 4); } while (0)
-#define gte_swc2_27_8(ptr) do { u32 word = Psyz_GteDataRead(27); memcpy((u8 *)(ptr) + 8, &word, 4); } while (0)
+#define gte_swc2_25_0(ptr) do { Pe1_GteStoreWord(25, ptr, 0); } while (0)
+#define gte_swc2_26_4(ptr) do { Pe1_GteStoreWord(26, ptr, 4); } while (0)
+#define gte_swc2_27_8(ptr) do { Pe1_GteStoreWord(27, ptr, 8); } while (0)
 
 /* MVMVA: SF=1, rotation matrix, V0, no translation, LM=0. */
 #define gte_mvmva_rotation_v0_sf12() Psyz_GteCommand(0x4A486012u & 0x01ffffffu)
@@ -74,11 +142,11 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_ctc2_13(v) Psyz_GteCtrlWrite(13, (u32)(v))
 #define gte_ctc2_14(v) Psyz_GteCtrlWrite(14, (u32)(v))
 #define gte_ctc2_15(v) Psyz_GteCtrlWrite(15, (u32)(v))
-#define gte_lwc2_6_0(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 0, 4); Psyz_GteDataWrite(6, word); } while (0)
+#define gte_lwc2_6_0(p) do { Pe1_GteLoadColor(6, p, 0); } while (0)
 #define gte_ncct_command() Psyz_GteCommand(0x4B18043Fu & 0x01ffffffu)
-#define gte_swc2_20_0(p) do { u32 word = Psyz_GteDataRead(20); memcpy((u8 *)(p) + 0, &word, 4); } while (0)
-#define gte_swc2_21_0(p) do { u32 word = Psyz_GteDataRead(21); memcpy((u8 *)(p) + 0, &word, 4); } while (0)
-#define gte_swc2_22_0(p) do { u32 word = Psyz_GteDataRead(22); memcpy((u8 *)(p) + 0, &word, 4); } while (0)
+#define gte_swc2_20_0(p) do { Pe1_GteStoreWord(20, p, 0); } while (0)
+#define gte_swc2_21_0(p) do { Pe1_GteStoreWord(21, p, 0); } while (0)
+#define gte_swc2_22_0(p) do { Pe1_GteStoreWord(22, p, 0); } while (0)
 
 /* Read the current packed rotation/translation control words. */
 #define gte_cfc2_0(v) ((v) = Psyz_GteCtrlRead(0))
@@ -133,22 +201,22 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_mfc2_10(out) ((out) = Psyz_GteDataRead(10))
 #define gte_mfc2_11(out) ((out) = Psyz_GteDataRead(11))
 
-#define gte_lwc2_9_0(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 0, 4); Psyz_GteDataWrite(9, word); } while (0)
-#define gte_lwc2_10_4(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 4, 4); Psyz_GteDataWrite(10, word); } while (0)
-#define gte_lwc2_11_8(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 8, 4); Psyz_GteDataWrite(11, word); } while (0)
+#define gte_lwc2_9_0(ptr) do { Pe1_GteLoadWord(9, ptr, 0); } while (0)
+#define gte_lwc2_10_4(ptr) do { Pe1_GteLoadWord(10, ptr, 4); } while (0)
+#define gte_lwc2_11_8(ptr) do { Pe1_GteLoadWord(11, ptr, 8); } while (0)
 /* IR vector loads with precise read operands, preserving unrelated locals. */
-#define gte_ldir1_precise(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 0, 4); Psyz_GteDataWrite(9, word); } while (0)
-#define gte_ldir2_precise(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 4, 4); Psyz_GteDataWrite(10, word); } while (0)
-#define gte_ldir3_precise(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 8, 4); Psyz_GteDataWrite(11, word); } while (0)
+#define gte_ldir1_precise(ptr) do { Pe1_GteLoadWord(9, ptr, 0); } while (0)
+#define gte_ldir2_precise(ptr) do { Pe1_GteLoadWord(10, ptr, 4); } while (0)
+#define gte_ldir3_precise(ptr) do { Pe1_GteLoadWord(11, ptr, 8); } while (0)
 
 #define gte_op_sf12_command() Psyz_GteCommand(0x4B78000Cu & 0x01ffffffu)
 
-#define gte_lwc2_1_8(ptr) do { u32 word; memcpy(&word, (const u8 *)(ptr) + 8, 4); Psyz_GteDataWrite(1, word); } while (0)
+#define gte_lwc2_1_8(ptr) do { Pe1_GteLoadWord(1, ptr, 8); } while (0)
 
 /* Load V0 from an s32[3] translation (a matrix's t): the low halfwords of
  * t[0] and t[1] packed into VXY0 (narrowed to lhu), t[2] by lwc2 into VZ0.
  * source is an s32 * lvalue so callers can reuse the constrained address. */
-#define gte_ldv0_word3(source) do { const u8 *pe_gte_src = (const u8 *)(source); u16 pe_gte_x, pe_gte_y; u32 pe_gte_z; memcpy(&pe_gte_x, pe_gte_src, 2); memcpy(&pe_gte_y, pe_gte_src + 4, 2); memcpy(&pe_gte_z, pe_gte_src + 8, 4); Psyz_GteDataWrite(0, pe_gte_x | ((u32)pe_gte_y << 16)); Psyz_GteDataWrite(1, pe_gte_z); } while (0)
+#define gte_ldv0_word3(source) Pe1_GteLoadLongVector(source)
 
 #define gte_ldv0_word3_at(vec) \
     { \
@@ -156,9 +224,9 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
         gte_ldv0_word3(source); \
     }
 
-#define gte_swc2_9_0(ptr) do { u32 word = Psyz_GteDataRead(9); memcpy((u8 *)(ptr) + 0, &word, 4); } while (0)
-#define gte_swc2_10_4(ptr) do { u32 word = Psyz_GteDataRead(10); memcpy((u8 *)(ptr) + 4, &word, 4); } while (0)
-#define gte_swc2_11_8(ptr) do { u32 word = Psyz_GteDataRead(11); memcpy((u8 *)(ptr) + 8, &word, 4); } while (0)
+#define gte_swc2_9_0(ptr) do { Pe1_GteStoreWord(9, ptr, 0); } while (0)
+#define gte_swc2_10_4(ptr) do { Pe1_GteStoreWord(10, ptr, 4); } while (0)
+#define gte_swc2_11_8(ptr) do { Pe1_GteStoreWord(11, ptr, 8); } while (0)
 
 #define gte_mvmva_light_ir_sf0() Psyz_GteCommand(0x4A49E012u & 0x01ffffffu)
 
@@ -181,7 +249,7 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_rtv0tr_sf0() Psyz_GteCommand(0x4A480012u & 0x01ffffffu)
 
 /* Load the five packed words which hold R11..R33. */
-#define gte_ldrotmatrix(matrix) do { const u8 *pe_gte_src = (const u8 *)(matrix); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 5; ++pe_gte_i) { u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src + 0 + pe_gte_i * 4, 4); Psyz_GteCtrlWrite(0 + pe_gte_i, pe_gte_word); } } while (0)
+#define gte_ldrotmatrix(matrix) Pe1_GteLoadMatrix(0, matrix)
 
 /* Load the three translation-vector words into TRX, TRY, and TRZ. */
 #define gte_ldtransmatrix(matrix) do { const u8 *pe_gte_src = (const u8 *)(matrix); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 3; ++pe_gte_i) { u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src + 20 + pe_gte_i * 4, 4); Psyz_GteCtrlWrite(5 + pe_gte_i, pe_gte_word); } } while (0)
@@ -196,11 +264,11 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 
 #define gte_setrotcol0(x, y, z) do { Psyz_GteCtrlWrite(0, (u32)(x)); Psyz_GteCtrlWrite(2, (u32)(y)); Psyz_GteCtrlWrite(4, (u32)(z)); } while (0)
 
-#define gte_ldv0(vec) do { const u8 *pe_gte_src = (const u8 *)(vec); u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src, 4); Psyz_GteDataWrite(0, pe_gte_word); memcpy(&pe_gte_word, pe_gte_src + 4, 4); Psyz_GteDataWrite(1, pe_gte_word); } while (0)
+#define gte_ldv0(vec) do { Pe1_GteLoadXY(0, vec, 0); Pe1_GteLoadZ(1, vec, 4); } while (0)
 
-#define gte_ldv1(vec) do { const u8 *pe_gte_src = (const u8 *)(vec); u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src, 4); Psyz_GteDataWrite(2, pe_gte_word); memcpy(&pe_gte_word, pe_gte_src + 4, 4); Psyz_GteDataWrite(3, pe_gte_word); } while (0)
+#define gte_ldv1(vec) do { Pe1_GteLoadXY(2, vec, 0); Pe1_GteLoadZ(3, vec, 4); } while (0)
 
-#define gte_ldv2(vec) do { const u8 *pe_gte_src = (const u8 *)(vec); u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src, 4); Psyz_GteDataWrite(4, pe_gte_word); memcpy(&pe_gte_word, pe_gte_src + 4, 4); Psyz_GteDataWrite(5, pe_gte_word); } while (0)
+#define gte_ldv2(vec) do { Pe1_GteLoadXY(4, vec, 0); Pe1_GteLoadZ(5, vec, 4); } while (0)
 
 /* MVMVA: rotation matrix, V0, no translation, SF=1 (12-bit fraction), LM=0. */
 #define gte_mvmva() do { Psyz_GteCommand(0x4A486012u & 0x01ffffffu); } while (0)
@@ -216,7 +284,7 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 /* LZCS/LZCR: count leading zeroes in a 32-bit value. */
 #define gte_ldlzcs(value) Psyz_GteDataWrite(30, (u32)(value))
 
-#define gte_stlzcr(out) do { u32 word = Psyz_GteDataRead(31); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+#define gte_stlzcr(out) do { Pe1_GteStoreWord(31, out, 0); } while (0)
 
 /* The LZCR-to-GPR transfer needs two COP2 hazard slots. */
 #define gte_getlzcr(out) do { (out) = Psyz_GteDataRead(31); } while (0)
@@ -237,10 +305,10 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 
 #define gte_getmac0(out) ((out) = Psyz_GteDataRead(24))
 
-#define gte_stmac0(out) do { u32 word = Psyz_GteDataRead(24); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+#define gte_stmac0(out) do { Pe1_GteStoreWord(24, out, 0); } while (0)
 
 /* PSY-Q gte_stotz: store the averaged OTZ. */
-#define gte_stotz(r0) do { u32 word = Psyz_GteDataRead(7); memcpy((u8 *)(r0) + 0, &word, 4); } while (0)
+#define gte_stotz(r0) do { Pe1_GteStoreWord(7, r0, 0); } while (0)
 
 /* RTV0TR: rotate V0 and add the translation vector. */
 #define gte_rtv0tr() do { Psyz_GteCommand(0x4A480012u & 0x01ffffffu); } while (0)
@@ -253,39 +321,42 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 
 #define gte_rtv0tr_mac() do { Psyz_GteCommand(0x4A480012u & 0x01ffffffu); } while (0)
 
-#define gte_stir123(out) do { { u32 pe_gte_word = Psyz_GteDataRead(9); memcpy((u8 *)(out) + 0, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(10); memcpy((u8 *)(out) + 4, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(11); memcpy((u8 *)(out) + 8, &pe_gte_word, 4); } } while (0)
+#define gte_stir123(out) do { { Pe1_GteStoreWord(9, out, 0); } { Pe1_GteStoreWord(10, out, 4); } { Pe1_GteStoreWord(11, out, 8); } } while (0)
 
 /* The GPL wrappers consume v1 before transferring the final IR vector. */
-#define gte_stir123_gpl(out) do { { u32 pe_gte_word = Psyz_GteDataRead(9); memcpy((u8 *)(out) + 0, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(10); memcpy((u8 *)(out) + 4, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(11); memcpy((u8 *)(out) + 8, &pe_gte_word, 4); } } while (0)
+#define gte_stir123_gpl(out) do { { Pe1_GteStoreWord(9, out, 0); } { Pe1_GteStoreWord(10, out, 4); } { Pe1_GteStoreWord(11, out, 8); } } while (0)
 
 /* RTIR12: rotate the current IR vector with no translation. */
 #define gte_ldir123(x, y, z) do { Psyz_GteDataWrite(9, (u32)(x)); Psyz_GteDataWrite(10, (u32)(y)); Psyz_GteDataWrite(11, (u32)(z)); } while (0)
 
 /* Load the three scalar IR inputs from consecutive words. */
-#define gte_ldir123v(vec) do { { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 0, 4); Psyz_GteDataWrite(9, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 4, 4); Psyz_GteDataWrite(10, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 8, 4); Psyz_GteDataWrite(11, pe_gte_word); } } while (0)
+#define gte_ldir123v(vec) do { { Pe1_GteLoadWord(9, vec, 0); } { Pe1_GteLoadWord(10, vec, 4); } { Pe1_GteLoadWord(11, vec, 8); } } while (0)
 
 /* OP consumes IR3 before IR1 and IR2 in the original PSY-Q wrapper. */
-#define gte_ldopv(vec) do { { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 8, 4); Psyz_GteDataWrite(11, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 0, 4); Psyz_GteDataWrite(9, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 4, 4); Psyz_GteDataWrite(10, pe_gte_word); } } while (0)
+#define gte_ldopv(vec) do { { Pe1_GteLoadWord(11, vec, 8); } { Pe1_GteLoadWord(9, vec, 0); } { Pe1_GteLoadWord(10, vec, 4); } } while (0)
 
 /* OP uses R11, R22, and R33 as its temporary diagonal matrix entries. */
 #define gte_ldopv1(vec) do { const u8 *pe_gte_src = (const u8 *)(vec); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 3; ++pe_gte_i) { u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src + pe_gte_i * 4, 4); Psyz_GteCtrlWrite(pe_gte_i * 2, pe_gte_word); } } while (0)
 
 /* RGB is the colour input used by the colour interpolation commands. */
-#define gte_ldrgb(rgb) do { u32 word; memcpy(&word, (const u8 *)(rgb) + 0, 4); Psyz_GteDataWrite(6, word); } while (0)
+#define gte_ldrgb(rgb) do { Pe1_GteLoadColor(6, rgb, 0); } while (0)
 
-#define gte_strgb(out) do { u32 word = Psyz_GteDataRead(22); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+/* The same from a packed word. */
+#define gte_mtc2_6(value) Psyz_GteDataWrite(6, (u32)(value))
 
-#define gte_ldrgb0(rgb) do { u32 word; memcpy(&word, (const u8 *)(rgb) + 0, 4); Psyz_GteDataWrite(20, word); } while (0)
+#define gte_strgb(out) do { Pe1_GteStoreWord(22, out, 0); } while (0)
 
-#define gte_ldrgb1(rgb) do { u32 word; memcpy(&word, (const u8 *)(rgb) + 0, 4); Psyz_GteDataWrite(21, word); } while (0)
+#define gte_ldrgb0(rgb) do { Pe1_GteLoadColor(20, rgb, 0); } while (0)
 
-#define gte_ldrgb2(rgb) do { u32 word; memcpy(&word, (const u8 *)(rgb) + 0, 4); Psyz_GteDataWrite(22, word); } while (0)
+#define gte_ldrgb1(rgb) do { Pe1_GteLoadColor(21, rgb, 0); } while (0)
 
-#define gte_strgb0(out) do { u32 word = Psyz_GteDataRead(20); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+#define gte_ldrgb2(rgb) do { Pe1_GteLoadColor(22, rgb, 0); } while (0)
 
-#define gte_strgb1(out) do { u32 word = Psyz_GteDataRead(21); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+#define gte_strgb0(out) do { Pe1_GteStoreWord(20, out, 0); } while (0)
 
-#define gte_strgb2(out) do { u32 word = Psyz_GteDataRead(22); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
+#define gte_strgb1(out) do { Pe1_GteStoreWord(21, out, 0); } while (0)
+
+#define gte_strgb2(out) do { Pe1_GteStoreWord(22, out, 0); } while (0)
 
 #define gte_declare_three_outputs()                                         \
     void *gte_out0;                                      \
@@ -305,14 +376,14 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 
 #define gte_rtps_three_outputs() do { Psyz_GteCommand(0x4A180001u & 0x01ffffffu); } while (0)
 
-#define gte_strgb0_bound() do { u32 pe_gte_word = Psyz_GteDataRead(20); memcpy(gte_out0, &pe_gte_word, 4); } while (0)
-#define gte_strgb1_bound() do { u32 pe_gte_word = Psyz_GteDataRead(21); memcpy(gte_out1, &pe_gte_word, 4); } while (0)
-#define gte_strgb2_bound() do { u32 pe_gte_word = Psyz_GteDataRead(22); memcpy(gte_out2, &pe_gte_word, 4); } while (0)
+#define gte_strgb0_bound() do { Pe1_GteStoreWord(20, gte_out0, 0); } while (0)
+#define gte_strgb1_bound() do { Pe1_GteStoreWord(21, gte_out1, 0); } while (0)
+#define gte_strgb2_bound() do { Pe1_GteStoreWord(22, gte_out2, 0); } while (0)
 #define gte_stsxy_three_0() do { Psyz_GteStoreSxyTo(12, gte_out0); } while (0)
 #define gte_stsxy_three_1() do { Psyz_GteStoreSxyTo(13, gte_out1); } while (0)
 #define gte_stsxy_three_2() do { Psyz_GteStoreSxyTo(14, gte_out2); } while (0)
 #define gte_stsxy2_three_0() do { Psyz_GteStoreSxyTo(14, gte_out0); } while (0)
-#define gte_stir0_three_1() do { u32 pe_gte_word = Psyz_GteDataRead(8); memcpy(gte_out1, &pe_gte_word, 4); } while (0)
+#define gte_stir0_three_1() do { Pe1_GteStoreWord(8, gte_out1, 0); } while (0)
 
 #define gte_getflag(out) ((out) = Psyz_GteCtrlRead(31))
 
@@ -413,16 +484,16 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_rtir12() do { Psyz_GteCommand(0x4A49E012u & 0x01ffffffu); } while (0)
 
 /* Individual triple-vertex transfers for the morph projection path. */
-#define gte_lwc2_2_8(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 8, 4); Psyz_GteDataWrite(2, word); } while (0)
-#define gte_lwc2_3_12(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 12, 4); Psyz_GteDataWrite(3, word); } while (0)
-#define gte_lwc2_4_16(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 16, 4); Psyz_GteDataWrite(4, word); } while (0)
-#define gte_lwc2_5_20(p) do { u32 word; memcpy(&word, (const u8 *)(p) + 20, 4); Psyz_GteDataWrite(5, word); } while (0)
+#define gte_lwc2_2_8(p) do { Pe1_GteLoadXY(2, p, 8); } while (0)
+#define gte_lwc2_3_12(p) do { Pe1_GteLoadZ(3, p, 12); } while (0)
+#define gte_lwc2_4_16(p) do { Pe1_GteLoadXY(4, p, 16); } while (0)
+#define gte_lwc2_5_20(p) do { Pe1_GteLoadZ(5, p, 20); } while (0)
 #define gte_swc2_12_0(p) do { Psyz_GteStoreSxyTo(12, (u8 *)(p) + 0); } while (0)
 #define gte_swc2_13_4(p) do { Psyz_GteStoreSxyTo(13, (u8 *)(p) + 4); } while (0)
 #define gte_swc2_14_8(p) do { Psyz_GteStoreSxyTo(14, (u8 *)(p) + 8); } while (0)
-#define gte_swc2_17_0(p) do { u32 word = Psyz_GteDataRead(17); memcpy((u8 *)(p) + 0, &word, 4); } while (0)
-#define gte_swc2_18_4(p) do { u32 word = Psyz_GteDataRead(18); memcpy((u8 *)(p) + 4, &word, 4); } while (0)
-#define gte_swc2_19_8(p) do { u32 word = Psyz_GteDataRead(19); memcpy((u8 *)(p) + 8, &word, 4); } while (0)
+#define gte_swc2_17_0(p) do { Pe1_GteStoreWord(17, p, 0); } while (0)
+#define gte_swc2_18_4(p) do { Pe1_GteStoreWord(18, p, 4); } while (0)
+#define gte_swc2_19_8(p) do { Pe1_GteStoreWord(19, p, 8); } while (0)
 
 /* RTPS: project V0 and update SXY2/SZ3. */
 #define gte_rtps() do { Psyz_GteCommand(0x4A180001u & 0x01ffffffu); } while (0)
@@ -434,7 +505,7 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_getsz3_for_store(value, out) do { (value) = Psyz_GteDataRead(19); } while (0)
 
 /* RTPT: project V0, V1, and V2. */
-#define gte_ldv012(vec) do { { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 0, 4); Psyz_GteDataWrite(0, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 4, 4); Psyz_GteDataWrite(1, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 8, 4); Psyz_GteDataWrite(2, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 12, 4); Psyz_GteDataWrite(3, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 16, 4); Psyz_GteDataWrite(4, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(vec) + 20, 4); Psyz_GteDataWrite(5, pe_gte_word); } } while (0)
+#define gte_ldv012(vec) do { { Pe1_GteLoadXY(0, vec, 0); } { Pe1_GteLoadZ(1, vec, 4); } { Pe1_GteLoadXY(2, vec, 8); } { Pe1_GteLoadZ(3, vec, 12); } { Pe1_GteLoadXY(4, vec, 16); } { Pe1_GteLoadZ(5, vec, 20); } } while (0)
 
 #define gte_rtpt() do { Psyz_GteCommand(0x4A280030u & 0x01ffffffu); } while (0)
 
@@ -461,13 +532,13 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_stsxy1(out) do { Psyz_GteStoreSxyTo(13, (u8 *)(out) + 0); } while (0)
 #define gte_stsxy1_bound() do { Psyz_GteStoreSxyTo(13, gte_out1); } while (0)
 #define gte_stsxy2_bound() do { Psyz_GteStoreSxyTo(14, gte_out2); } while (0)
-#define gte_stir0(out) do { u32 word = Psyz_GteDataRead(8); memcpy((u8 *)(out) + 0, &word, 4); } while (0)
-#define gte_stir0_bound() do { u32 pe_gte_word = Psyz_GteDataRead(8); memcpy(gte_depth_out, &pe_gte_word, 4); } while (0)
+#define gte_stir0(out) do { Pe1_GteStoreWord(8, out, 0); } while (0)
+#define gte_stir0_bound() do { Pe1_GteStoreWord(8, gte_depth_out, 0); } while (0)
 #define gte_getflag_bound() do { gte_flags = Psyz_GteCtrlRead(31); } while (0)
 #define gte_getsz3_bound() do { gte_depth_value = Psyz_GteDataRead(19); } while (0)
 #define gte_stsxy012(out) do { Psyz_GteStoreSxyTo(12, (u8 *)(out) + 0); Psyz_GteStoreSxyTo(13, (u8 *)(out) + 4); Psyz_GteStoreSxyTo(14, (u8 *)(out) + 8); } while (0)
 
-#define gte_stsz123(out) do { { u32 pe_gte_word = Psyz_GteDataRead(17); memcpy((u8 *)(out) + 0, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(18); memcpy((u8 *)(out) + 4, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(19); memcpy((u8 *)(out) + 8, &pe_gte_word, 4); } } while (0)
+#define gte_stsz123(out) do { { Pe1_GteStoreWord(17, out, 0); } { Pe1_GteStoreWord(18, out, 4); } { Pe1_GteStoreWord(19, out, 8); } } while (0)
 
 /* Single COP2 transfers used by the subdividing polygon renderer.
  * Precise memory operands describe the touched word instead of all memory.
@@ -475,22 +546,22 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
  * SXY1 address input, three extra SXY2 address inputs); these are matching
  * debt, not additional hardware operations. Padded commands retain the two
  * retail transfer-hazard slots. */
-#define gte_ldvxy0_precise_keep(address, keep) do { u32 word; memcpy(&word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(0, word); } while (0)
+#define gte_ldvxy0_precise_keep(address, keep) do { Pe1_GteLoadXY(0, address, 0); } while (0)
 #define gte_stsxy1_precise_keep_address(address) do { Psyz_GteStoreSxyTo(13, (u8 *)(address) + 0); } while (0)
 #define gte_stsxy2_precise_keep_address(address) do { Psyz_GteStoreSxyTo(14, (u8 *)(address) + 0); } while (0)
-#define gte_ldvxy0_mem(address) do { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(0, pe_gte_word); } while (0)
-#define gte_ldvz0_mem(address) do { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(address) + 4, 4); Psyz_GteDataWrite(1, pe_gte_word); } while (0)
-#define gte_ldvxy0_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(0, word); } while (0)
-#define gte_ldvz0_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 4, 4); Psyz_GteDataWrite(1, word); } while (0)
-#define gte_ldvxy1_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(2, word); } while (0)
-#define gte_ldvz1_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 4, 4); Psyz_GteDataWrite(3, word); } while (0)
-#define gte_ldvxy2_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(4, word); } while (0)
-#define gte_ldvz2_precise(address) do { u32 word; memcpy(&word, (const u8 *)(address) + 4, 4); Psyz_GteDataWrite(5, word); } while (0)
+#define gte_ldvxy0_mem(address) do { Pe1_GteLoadXY(0, address, 0); } while (0)
+#define gte_ldvz0_mem(address) do { Pe1_GteLoadZ(1, address, 4); } while (0)
+#define gte_ldvxy0_precise(address) do { Pe1_GteLoadXY(0, address, 0); } while (0)
+#define gte_ldvz0_precise(address) do { Pe1_GteLoadZ(1, address, 4); } while (0)
+#define gte_ldvxy1_precise(address) do { Pe1_GteLoadXY(2, address, 0); } while (0)
+#define gte_ldvz1_precise(address) do { Pe1_GteLoadZ(3, address, 4); } while (0)
+#define gte_ldvxy2_precise(address) do { Pe1_GteLoadXY(4, address, 0); } while (0)
+#define gte_ldvz2_precise(address) do { Pe1_GteLoadZ(5, address, 4); } while (0)
 #define gte_stsxy2_precise(address) do { Psyz_GteStoreSxyTo(14, (u8 *)(address) + 0); } while (0)
-#define gte_ldvxy1_mem(address) do { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(address) + 0, 4); Psyz_GteDataWrite(2, pe_gte_word); } while (0)
+#define gte_ldvxy1_mem(address) do { Pe1_GteLoadXY(2, address, 0); } while (0)
 #define gte_stsxy2_mem(address) do { Psyz_GteStoreSxyTo(14, (address)); } while (0)
-#define gte_stmac0_precise(address) do { u32 word = Psyz_GteDataRead(24); memcpy((u8 *)(address) + 0, &word, 4); } while (0)
-#define gte_stotz_precise(address) do { u32 word = Psyz_GteDataRead(7); memcpy((u8 *)(address) + 0, &word, 4); } while (0)
+#define gte_stmac0_precise(address) do { Pe1_GteStoreWord(24, address, 0); } while (0)
+#define gte_stotz_precise(address) do { Pe1_GteStoreWord(7, address, 0); } while (0)
 #define gte_stsxy0_precise(address) do { Psyz_GteStoreSxyTo(12, (u8 *)(address) + 0); } while (0)
 #define gte_stsxy1_precise(address) do { Psyz_GteStoreSxyTo(13, (u8 *)(address) + 0); } while (0)
 
@@ -517,7 +588,7 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 
 /* PSY-Q gte_ldlv0 / gte_rt / gte_stlvl: a long vector through RT with
  * translation (sf=1), as used by the SDK's inline gte_CompMatrix. */
-#define gte_ldlv0(vector) do { const u8 *pe_gte_src = (const u8 *)(vector); u16 pe_gte_x, pe_gte_y; u32 pe_gte_z; memcpy(&pe_gte_x, pe_gte_src, 2); memcpy(&pe_gte_y, pe_gte_src + 4, 2); memcpy(&pe_gte_z, pe_gte_src + 8, 4); Psyz_GteDataWrite(0, pe_gte_x | ((u32)pe_gte_y << 16)); Psyz_GteDataWrite(1, pe_gte_z); } while (0)
+#define gte_ldlv0(vector) Pe1_GteLoadLongVector(vector)
 
 #define gte_rt() Psyz_GteCommand(0x4A480012u & 0x01ffffffu)
 
@@ -573,7 +644,7 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_SetGeomOffset(r0, r1) do { Psyz_GteCtrlWrite(24, (u32)(r0) << 16); Psyz_GteCtrlWrite(25, (u32)(r1) << 16); } while (0)
 
 /* PSY-Q gte_ldopv2: IR3, IR1, IR2 from a long vector. */
-#define gte_ldopv2(r0) do { { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(r0) + 8, 4); Psyz_GteDataWrite(11, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(r0) + 0, 4); Psyz_GteDataWrite(9, pe_gte_word); } { u32 pe_gte_word; memcpy(&pe_gte_word, (const u8 *)(r0) + 4, 4); Psyz_GteDataWrite(10, pe_gte_word); } } while (0)
+#define gte_ldopv2(r0) do { { Pe1_GteLoadWord(11, r0, 8); } { Pe1_GteLoadWord(9, r0, 0); } { Pe1_GteLoadWord(10, r0, 4); } } while (0)
 
 /* PSY-Q gte_op12: two hazard nops, then OP with sf=1. */
 #define gte_op12_psyq() do { Psyz_GteCommand(0x4B78000Cu & 0x01ffffffu); } while (0)
@@ -582,20 +653,20 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_SetBackColor(r0, r1, r2) do { Psyz_GteCtrlWrite(13, (u32)(r0) << 4); Psyz_GteCtrlWrite(14, (u32)(r1) << 4); Psyz_GteCtrlWrite(15, (u32)(r2) << 4); } while (0)
 
 /* PSY-Q gte_SetLightMatrix: the five packed words of L11..L33. */
-#define gte_SetLightMatrix(r0) do { const u8 *pe_gte_src = (const u8 *)(r0); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 5; ++pe_gte_i) { u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src + 0 + pe_gte_i * 4, 4); Psyz_GteCtrlWrite(8 + pe_gte_i, pe_gte_word); } } while (0)
+#define gte_SetLightMatrix(r0) Pe1_GteLoadMatrix(8, r0)
 
 /* PSY-Q gte_ncct: two hazard nops, then NCCT. */
 #define gte_ncct() Psyz_GteCommand(0x4B18043Fu & 0x01ffffffu)
 
 /* PSY-Q gte_strgb3: store RGB0..RGB2 to three addresses. */
-#define gte_strgb3(r0, r1, r2) do { { u32 pe_gte_word = Psyz_GteDataRead(20); memcpy((u8 *)(r0) + 0, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(21); memcpy((u8 *)(r1) + 0, &pe_gte_word, 4); } { u32 pe_gte_word = Psyz_GteDataRead(22); memcpy((u8 *)(r2) + 0, &pe_gte_word, 4); } } while (0)
+#define gte_strgb3(r0, r1, r2) do { { Pe1_GteStoreWord(20, r0, 0); } { Pe1_GteStoreWord(21, r1, 0); } { Pe1_GteStoreWord(22, r2, 0); } } while (0)
 
 /* PSY-Q gte_stlvnl: store MAC1..3 as a long vector. */
 #define gte_stlvnl(r0) do { u8 *pe_gte_dst = (u8 *)(r0); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 3; ++pe_gte_i) { u32 pe_gte_word = Psyz_GteDataRead(25 + pe_gte_i); memcpy(pe_gte_dst + pe_gte_i * 4, &pe_gte_word, 4); } } while (0)
 
 /* Store the whole GTE matrix: R11..R33 as five packed words (PSY-Q
  * gte_ReadRotMatrix) followed by TRX, TRY, TRZ at +20. */
-#define gte_ReadMatrix(r0) do { u8 *pe_gte_dst = (u8 *)(r0); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 8; ++pe_gte_i) { u32 pe_gte_word = Psyz_GteCtrlRead(pe_gte_i); memcpy(pe_gte_dst + pe_gte_i * 4, &pe_gte_word, 4); } } while (0)
+#define gte_ReadMatrix(r0) Pe1_GteReadMatrix(r0)
 
 /* PSY-Q gte_ldv3c: V0..V2 from three consecutive short vectors. */
 #define gte_ldv3c(r0) do { const u8 *pe_gte_vectors = (const u8 *)(r0); gte_ldv0(pe_gte_vectors); gte_ldv1(pe_gte_vectors + 8); gte_ldv2(pe_gte_vectors + 16); } while (0)
@@ -605,6 +676,6 @@ int Psyz_GtePgxpNclip4(const void *s0, unsigned int xy0, const void *s1, unsigne
 #define gte_stsz3c(r0) do { u8 *pe_gte_dst = (u8 *)(r0); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 3; ++pe_gte_i) { u32 pe_gte_word = Psyz_GteDataRead(17 + pe_gte_i); memcpy(pe_gte_dst + pe_gte_i * 4, &pe_gte_word, 4); } } while (0)
 
 /* PSY-Q gte_SetColorMatrix: the five packed words of LR1..LB3. */
-#define gte_SetColorMatrix(r0) do { const u8 *pe_gte_src = (const u8 *)(r0); unsigned pe_gte_i; for (pe_gte_i = 0; pe_gte_i < 5; ++pe_gte_i) { u32 pe_gte_word; memcpy(&pe_gte_word, pe_gte_src + 0 + pe_gte_i * 4, 4); Psyz_GteCtrlWrite(16 + pe_gte_i, pe_gte_word); } } while (0)
+#define gte_SetColorMatrix(r0) Pe1_GteLoadMatrix(16, r0)
 
 #endif

@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_actor.h"
 #include "pe1/fieldfx_state.h"
@@ -144,16 +145,17 @@ int FieldFx_UpdateSlots(FieldFxObject *obj, FieldFxHandler *handlers) {
         u32 flags = inner->core_flags;
         if (flags & 0x180E) {
             const u8 *gate;
-            /* Original byte at 0x1C + selector*0x10, through native fields. */
+            /* Original byte at 0x1C + selector*0x10, through native fields:
+             * the low one of a word. */
             switch ((flags >> 21) & 7) {
-            case 0: gate = (const u8 *)&inner->count_limit; break;
-            case 1: gate = (const u8 *)&inner->progress_step; break;
+            case 0: gate = PE1_LOW_BYTE(inner->count_limit); break;
+            case 1: gate = PE1_LOW_BYTE(inner->progress_step); break;
             case 2: gate = &inner->transition_timers[0]; break;
-            case 3: gate = (const u8 *)&inner->flags; break;
+            case 3: gate = PE1_LOW_BYTE(inner->flags); break;
             case 4: gate = &inner->number_desc_1[4]; break;
-            case 5: gate = (const u8 *)&inner->substate; break;
+            case 5: gate = PE1_LOW_BYTE(inner->substate); break;
             case 6: gate = &inner->reserved74[8]; break;
-            default: gate = (const u8 *)&inner->script_value8c; break;
+            default: gate = PE1_LOW_BYTE(inner->script_value8c); break;
             }
             if (*gate == 0) result = -1;
         }

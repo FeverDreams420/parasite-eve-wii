@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_SHADED_RING_H
 #define PE1_FIELD_SHADED_RING_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_ring_geometry.h"
 #include "pe1/field_sprite_state.h"
@@ -22,13 +23,13 @@ typedef FieldRingGeometry FieldShadedRing;
 typedef struct FieldRingPacket {
     RenderGpuTag tag;
     FieldRingColor c0;
-    s16 x0, y0;
+    PE1_GP0_HALVES(s16, x0, y0);
     FieldRingColor c1;
-    s16 x1, y1;
+    PE1_GP0_HALVES(s16, x1, y1);
     FieldRingColor c2;
-    s16 x2, y2;
+    PE1_GP0_HALVES(s16, x2, y2);
     FieldRingColor c3;
-    s16 x3, y3;
+    PE1_GP0_HALVES(s16, x3, y3);
 } FieldRingPacket;
 
 typedef union FieldRingLink {

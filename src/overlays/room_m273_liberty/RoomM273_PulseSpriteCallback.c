@@ -1,3 +1,4 @@
+#include "pe1/gte.h"
 #include "pe1/psyq_gpu.h"
 
 #include "room_m273.h"
@@ -22,7 +23,7 @@ int RoomM273_PulseSpriteCallback(int mode, void *data, intptr_t argument) {
         sizeOffset = ((u32)frame << 8) & 0x3F00;
         shadeOffset = ((u32)frame << 9) & 0x3E00;
         sizeSample = ((RoomM273TrigEntry *)((char *)g_RoomM273Trig + sizeOffset))->low;
-        sample = *(int *)((char *)g_RoomM273Trig + shadeOffset);
+        sample = Pe1_GteReadPair((char *)g_RoomM273Trig + shadeOffset);
         frame = 4;
         size = sizeSample * 2 + 4096;
         shade = (s16)sample >> 5;

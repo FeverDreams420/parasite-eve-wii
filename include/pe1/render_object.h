@@ -1,6 +1,7 @@
 #ifndef PE1_RENDER_OBJECT_H
 #define PE1_RENDER_OBJECT_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/render_packets.h"
 #include "pe1/field_color.h"
@@ -386,17 +387,14 @@ typedef struct RenderPrimitiveDescriptor {
 
 /* Native model-packet prefix through the texture-page selector. */
 typedef struct RenderPacketState {
-    /* 0x00 */ unsigned char reserved00[sizeof(RenderNativeTag) + 0x16];
-    /* 0x1A */ u16 page_bits;
+    /* 0x00 */ unsigned char reserved00[sizeof(RenderNativeTag) + 0x14];
+    /* 0x18 */ PE1_GP0_UV(u1, v1, page_bits);
 } RenderPacketState;
 
 typedef union RenderPacketValue {
     u32 value;
     struct {
-        u8 byte0;
-        u8 byte1;
-        u8 byte2;
-        u8 command;
+        PE1_GP0_BYTES(byte0, byte1, byte2, command);
     } bytes;
 } RenderPacketValue;
 
@@ -404,36 +402,29 @@ typedef struct RenderPacket34 {
     uintptr_t tag, length;
     RenderPacketValue values0;
     u32 sxy0;
-    u8 u0, v0;
-    u16 clut;
+    PE1_GP0_UV(u0, v0, clut);
     u32 value1;
     u32 sxy1;
-    u8 u1, v1;
-    u16 page_bits;
+    PE1_GP0_UV(u1, v1, page_bits);
     u32 value2;
     u32 sxy2;
-    u8 u2, v2;
-    u16 reserved26;
+    PE1_GP0_UV(u2, v2, reserved26);
     u32 value3;
     u32 sxy3;
-    u8 u3, v3;
-    u16 reserved32;
+    PE1_GP0_UV(u3, v3, reserved32);
 } RenderPacket34;
 
 typedef struct RenderPacket28 {
     uintptr_t tag, length;
     RenderPacketValue values0;
     u32 sxy0;
-    u8 u0, v0;
-    u16 clut;
+    PE1_GP0_UV(u0, v0, clut);
     u32 value1;
     u32 sxy1;
-    u8 u1, v1;
-    u16 page_bits;
+    PE1_GP0_UV(u1, v1, page_bits);
     u32 value2;
     u32 sxy2;
-    u8 u2, v2;
-    u16 reserved26;
+    PE1_GP0_UV(u2, v2, reserved26);
 } RenderPacket28;
 
 typedef struct RenderPacket24 {
@@ -580,8 +571,8 @@ PE1_STATIC_ASSERT(sizeof(RenderPacketState) == sizeof(RenderNativeTag) + 24,
 PE1_STATIC_ASSERT(sizeof(RenderPacketValue) == 0x04, render_packet_value_size);
 /* Model packets have native pointer/length headers; GPU payload stays 32-bit. */
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacket34, values0) == sizeof(RenderNativeTag), model_packet_native_header);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacket34, clut) == sizeof(RenderNativeTag) + 10, model_packet_clut);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacket28, page_bits) == sizeof(RenderNativeTag) + 22, model_packet_page);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacket34, clut) == sizeof(RenderNativeTag) + PE1_GP0_OFFSET(10, 2), model_packet_clut);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacket28, page_bits) == sizeof(RenderNativeTag) + PE1_GP0_OFFSET(22, 2), model_packet_page);
 PE1_STATIC_ASSERT(sizeof(RenderAnimationDataHeader) == 0x0C,
                   render_animation_data_header_size);
 PE1_STATIC_ASSERT(sizeof(RenderAnimByteChannel) == 0x04,

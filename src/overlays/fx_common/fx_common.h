@@ -1,6 +1,7 @@
 #ifndef FX_COMMON_H
 #define FX_COMMON_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/akao/pan3d.h"
 #include "pe1/akao_send.h"
@@ -75,17 +76,13 @@ typedef struct FxCommonBufferRegion {
 typedef struct FxCommonGradientQuad {
     RenderNativeTag tag;
     u8 color0[4];
-    s16 x0;
-    s16 y0;
+    PE1_GP0_HALVES(s16, x0, y0);
     u8 color1[4];
-    s16 x1;
-    s16 y1;
+    PE1_GP0_HALVES(s16, x1, y1);
     u8 color2[4];
-    s16 x2;
-    s16 y2;
+    PE1_GP0_HALVES(s16, x2, y2);
     u8 color3[4];
-    s16 x3;
-    s16 y3;
+    PE1_GP0_HALVES(s16, x3, y3);
 } FxCommonGradientQuad;
 
 typedef struct FxCommonDrawModePacket {

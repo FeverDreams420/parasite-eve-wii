@@ -1,6 +1,7 @@
 #ifndef PE1_RENDER_TINT_H
 #define PE1_RENDER_TINT_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 
 /* Native PsyZ DMA header; command payload words retain their PS1 layout. */
@@ -9,8 +10,9 @@ typedef RenderNativeTag RenderGpuTag;
 
 typedef struct RenderTintTile {
     RenderGpuTag tag;
-    u8 r, g, b, command;
-    s16 x, y, width, height;
+    PE1_GP0_BYTES(r, g, b, command);
+    PE1_GP0_HALVES(s16, x, y);
+    PE1_GP0_HALVES(s16, width, height);
 } RenderTintTile;
 
 typedef struct RenderTintMode {
@@ -33,7 +35,7 @@ typedef struct RenderTintState {
 
 PE1_STATIC_ASSERT(sizeof(RenderGpuTag) == 2 * sizeof(uintptr_t), render_gpu_tag_size);
 PE1_STATIC_ASSERT(sizeof(RenderTintTile) == ((sizeof(RenderGpuTag) + 12 + _Alignof(RenderTintTile) - 1) / _Alignof(RenderTintTile)) * _Alignof(RenderTintTile), render_tint_tile_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderTintTile, r) == sizeof(RenderGpuTag), render_tint_tile_rgb_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderTintTile, r) == sizeof(RenderGpuTag) + PE1_GP0_OFFSET(0, 1), render_tint_tile_rgb_offset);
 PE1_STATIC_ASSERT(sizeof(RenderTintMode) == ((sizeof(RenderGpuTag) + 4 + _Alignof(RenderTintMode) - 1) / _Alignof(RenderTintMode)) * _Alignof(RenderTintMode), render_tint_mode_size);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderTintMode, command) == sizeof(RenderGpuTag), render_tint_command_offset);
 PE1_STATIC_ASSERT(sizeof(RenderTintState) == ((PE1_OFFSETOF(RenderTintState, frame) + 4 + _Alignof(RenderTintState) - 1) / _Alignof(RenderTintState)) * _Alignof(RenderTintState), render_tint_state_size);

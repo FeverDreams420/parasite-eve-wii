@@ -1,4 +1,5 @@
 #if PE_NATIVE_STATE_CPU_COMPONENTS
+#include "pe1/byte_order.h"
 #include "pe_state_render.h"
 #endif
 #include "common.h"
@@ -33,7 +34,9 @@ static void Render_RegisterInterpolationPackets(RenderObjectEntity *object,int r
 /* USA 0x8003E60C is a zero-initialized writable counter word. */
 int g_RenderCounter[1] = {0};
 
-s32 g_IdentityMatrixSource[8] = {61440,0,4096,0,4096,0,0,0};
+/* Matrix elements in pairs: the first of each is the low half on the PS1. */
+#define MATRIX_PAIR(first) ((s32)(PE1_BIG_ENDIAN ? (u32)(first) << 16 : (u32)(first)))
+s32 g_IdentityMatrixSource[8] = {MATRIX_PAIR(61440),0,MATRIX_PAIR(4096),0,MATRIX_PAIR(4096),0,0,0};
 s16 g_RenderTexturePageDeltas[4][4] = {
     {0,32,64,96},
     {-32,0,32,64},
@@ -512,8 +515,7 @@ void Render_DrawObjectAlt(RenderObjectEntity *entity, s16 limit, u8 red, u8 gree
         if (limit < y || limit < y - entity->bounds_vertices[i * 2].pad ||
             limit < y + entity->bounds_vertices[i * 2].pad) {
             RenderVec3s *vertex = &entity->vertices[part->vertex_start];
-            RenderColor *colour =
-                (RenderColor *)&g_RenderClutLookupTable[part->vertex_start];
+            u32 *colour = &g_RenderClutLookupTable[part->vertex_start];
 
             for (j = 0; j < part->vertex_count; colour++) {
                 /* Retail advances the counters while the GTE works. */
@@ -523,9 +525,8 @@ void Render_DrawObjectAlt(RenderObjectEntity *entity, s16 limit, u8 red, u8 gree
                 vertex++;
                 gte_stsv(scratch);
                 if (limit < scratch->y) {
-                    colour->r = red;
-                    colour->g = green;
-                    colour->b = blue;
+                    const u8 tint[3] = {red, green, blue};
+                    Pe1_SetPacketRgb(colour, tint);
                 }
             }
         }
@@ -828,28 +829,28 @@ void Render_SetEntityBlendMode(RenderObjectEntity *object, int mode) {
         RenderPacket34 *packet;
         int enabled = primitiveBlendMode(descriptor->kind, 11, savedMode);
         packet = (RenderPacket34 *)prim + slot;
-        setPrimitiveBlend(&packet->values0.bytes.command, enabled);
+        setPrimitiveBlend(PE1_GP0_FIELD(u8, packet->values0.bytes.command), enabled);
     }
     for (i = 0; i < object->header->packet28_count;
          prim += 2 * sizeof(RenderPacket28), ++i, ++descriptor) {
         RenderPacket28 *packet;
         int enabled = primitiveBlendMode(descriptor->kind, 16, savedMode);
         packet = (RenderPacket28 *)prim + slot;
-        setPrimitiveBlend(&packet->values0.bytes.command, enabled);
+        setPrimitiveBlend(PE1_GP0_FIELD(u8, packet->values0.bytes.command), enabled);
     }
     for (i = 0; i < object->header->packet24_count;
          prim += 2 * sizeof(RenderPacket24), ++i, ++descriptor) {
         RenderPacket24 *packet;
         int enabled = primitiveBlendMode(descriptor->kind, 21, savedMode);
         packet = (RenderPacket24 *)prim + slot;
-        setPrimitiveBlend(&packet->values0.bytes.command, enabled);
+        setPrimitiveBlend(PE1_GP0_FIELD(u8, packet->values0.bytes.command), enabled);
     }
     for (i = 0; i < object->header->packet1c_count;
          prim += 2 * sizeof(RenderPacket1C), ++i, ++descriptor) {
         RenderPacket1C *packet;
         int enabled = primitiveBlendMode(descriptor->kind, 26, savedMode);
         packet = (RenderPacket1C *)prim + slot;
-        setPrimitiveBlend(&packet->values0.bytes.command, enabled);
+        setPrimitiveBlend(PE1_GP0_FIELD(u8, packet->values0.bytes.command), enabled);
     }
 }
 
@@ -1862,11 +1863,11 @@ void Render_DrawObject(RenderObjectEntity *entity, union RenderLightingMatrix *v
                 mainColours[2] = Render_EvalDynamicVertexColor(
                     &f_bone, view_mat, normal2, amb, pos_r, pos_g, pos_b, neg_r, neg_g, neg_b, *baseColour);
                 if (colours[k].code)
-                    memcpy(&alt_rgbc, &colours[k], sizeof(alt_rgbc));
+                    alt_rgbc = Pe1_ReadLe32(&colours[k]);
                 else if (colours[k + 1].code)
-                    memcpy(&alt_rgbc, &colours[k + 1], sizeof(alt_rgbc));
+                    alt_rgbc = Pe1_ReadLe32(&colours[k + 1]);
                 else if (colours[k + 2].code)
-                    memcpy(&alt_rgbc, &colours[k + 2], sizeof(alt_rgbc));
+                    alt_rgbc = Pe1_ReadLe32(&colours[k + 2]);
                 else
                     continue;
                 altColours[0] = Render_EvalDynamicVertexColor(
@@ -1878,7 +1879,7 @@ void Render_DrawObject(RenderObjectEntity *entity, union RenderLightingMatrix *v
                 continue;
             }
             gte_ldv3(normal0, normal1, normal2);
-            gte_ldrgb(baseColour);
+            gte_mtc2_6(*baseColour);
             gte_ncct();
             gte_strgb3(mainColours, mainColours + 1, mainColours + 2);
 #ifdef PE_PS5_GPU_NATIVE
@@ -2024,7 +2025,13 @@ int Render_InitRoomPrimState(void *objectArg)
 
 /* The serialized command-byte count is u16; this ordinary memory buffer
  * replaces the shared PS1 scratchpad stack for every possible valid depth. */
-static RenderMatrix g_RenderTransformStack[65536];
+#ifdef __wii__
+/* The scratchpad held at most 32 matrices, so no retail model nests deeper. */
+#define RENDER_TRANSFORM_STACK_DEPTH 256
+#else
+#define RENDER_TRANSFORM_STACK_DEPTH 65536
+#endif
+static RenderMatrix g_RenderTransformStack[RENDER_TRANSFORM_STACK_DEPTH];
 
 typedef struct {
     const RenderMatrix *addr;
@@ -2032,10 +2039,14 @@ typedef struct {
     PgxpBoneMatrix mat;
 } PgxpBoneCacheEntry;
 
+#ifdef __wii__
+#define PGXP_BONE_CACHE_SETS 16u     /* only feeds geometry correction, which is off */
+#else
 #define PGXP_BONE_CACHE_SETS 1024u
+#endif
 #define PGXP_BONE_CACHE_WAYS 4u
 static PgxpBoneCacheEntry g_PgxpBoneCache[PGXP_BONE_CACHE_SETS][PGXP_BONE_CACHE_WAYS];
-static PgxpBoneMatrix g_PgxpTransformStack[65536];
+static PgxpBoneMatrix g_PgxpTransformStack[RENDER_TRANSFORM_STACK_DEPTH];
 
 static void Pgxp_InitFromRenderMatrix(const RenderMatrix *src, PgxpBoneMatrix *dst) {
     int r, c;
@@ -2454,12 +2465,14 @@ void Render_TransformSkinnedVertices(RenderObjectEntity *actor, u32 *view) {
     gte_ldv0(actor->projection_origin);
     gte_rtps();
     gte_stsxy2(&actor->projected_x);
+    Pe1_SplitScreenXY(&actor->projected_x);
     gte_CompMatrixMac(view, &actor->matrices[(s16)actor->table_index], scratch);
     gte_ldrotmatrix(scratch);
     gte_ldtransmatrix(scratch);
     gte_ldv0(&actor->bounds_vertices[(s16)actor->table_index * 2]);
     gte_rtps();
     gte_stsxy2(&actor->projected_target_x);
+    Pe1_SplitScreenXY(&actor->projected_target_x);
 }
 
 void Render_SetupBoneTransforms(RenderObjectEntity *actor, s32 *view) {
@@ -2485,6 +2498,7 @@ void Render_SetupBoneTransforms(RenderObjectEntity *actor, s32 *view) {
     gte_rtps();
     actor->hit_body.radius = source->hit_body.radius;
     gte_stsxy2(&actor->projected_target_x);
+    Pe1_SplitScreenXY(&actor->projected_target_x);
     actor->table_value2c += actor->hit_cylinder.radius;
     gte_ldv0(&actor->table_value2c);
     gte_rtps();
@@ -2492,5 +2506,6 @@ void Render_SetupBoneTransforms(RenderObjectEntity *actor, s32 *view) {
     actor->hit_body.value1 = source->hit_body.value1;
     actor->hit_body.value2 = source->hit_body.value2;
     gte_stsxy2(&actor->projected_x);
+    Pe1_SplitScreenXY(&actor->projected_x);
     actor->table_value2c -= actor->hit_cylinder.radius;
 }

@@ -6,11 +6,11 @@
 GteShortVector *ApplyMatrixSV(const GteMatrix *matrix, const GteShortVector *v,
                        GteShortVector *out) {
     const GteMatrixWords *m = (const GteMatrixWords *)matrix;
-    int r0 = m->r11_r12;
-    int r1 = m->r13_r21;
-    int r2 = m->r22_r23;
-    int r3 = m->r31_r32;
-    int r4 = m->r33_pad;
+    int r0 = Pe1_GteReadPair(&m->r11_r12);
+    int r1 = Pe1_GteReadPair(&m->r13_r21);
+    int r2 = Pe1_GteReadPair(&m->r22_r23);
+    int r3 = Pe1_GteReadPair(&m->r31_r32);
+    int r4 = Pe1_GteReadPair(&m->r33_pad);
     GteShortVector *ret;
     gte_ctc2_0(r0);
     gte_ctc2_1(r1);

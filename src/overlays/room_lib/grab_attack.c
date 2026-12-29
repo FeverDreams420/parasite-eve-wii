@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "pe1/geom_state.h"
 /*
  * The grab attack set: an actor class that seizes the player when it comes
@@ -271,7 +272,7 @@ void RoomEffect_GrabHold(RoomMotionTrigger *arg0) {
     return;
     }
 
-    val = ((u16 *)&s1->anim_prev)[1];
+    val = (u16)((u32)s1->anim_prev >> 16);
     /* The barrier retains the raw load and the two separate sign extensions;
      * its memory clobber makes the flag store below reload the player and
      * its state, as retail does. */
@@ -824,7 +825,7 @@ int RoomEffect_OrbitTrailParticle(int mode, void *data, intptr_t argument) {
                 gte_ldrotmatrix(matrixSlot->value);
                 gte_ldtransmatrix(matrixSlot->value);
             }
-            *(u32 *)&color = 0x808080;
+            *(u32 *)&color = PE1_COLOR_WORD(0x808080);
             {
                 int tpage = g_FieldFxTpageTable[g_FieldFxTpageSlot3];
                 g_FieldFxSpriteParams.palette = 3;

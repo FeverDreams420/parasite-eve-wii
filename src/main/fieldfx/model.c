@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_textured_model.h"
 #include "pe1/field_model_draw.h"
@@ -25,6 +26,7 @@ void FieldFx_ModelScrollUv(FieldTexturedModel *model, u8 xOffset, u8 yOffset) {
     FieldModelQuad *quad;
     u8 *uv;
     int i;
+    enum { U = PE1_BIG_ENDIAN, V = !PE1_BIG_ENDIAN }; /* u is the low byte of a pair */
 
     if (model == NULL) {
         g_FieldFxModelDepthBias = 0;
@@ -40,12 +42,12 @@ void FieldFx_ModelScrollUv(FieldTexturedModel *model, u8 xOffset, u8 yOffset) {
             do {
                 i++;
                 uv = (u8 *)tri->uv;
-                uv[0] += xOffset;
-                uv[2] += xOffset;
-                uv[4] += xOffset;
-                uv[1] += yOffset;
-                uv[3] += yOffset;
-                uv[5] += yOffset;
+                uv[U] += xOffset;
+                uv[U + 2] += xOffset;
+                uv[U + 4] += xOffset;
+                uv[V] += yOffset;
+                uv[V + 2] += yOffset;
+                uv[V + 4] += yOffset;
                 tri++;
             } while ((u16)i < header->flatTris + header->shadedTris);
         }
@@ -55,14 +57,14 @@ void FieldFx_ModelScrollUv(FieldTexturedModel *model, u8 xOffset, u8 yOffset) {
             do {
                 i++;
                 uv = (u8 *)quad->uv;
-                uv[0] += xOffset;
-                uv[2] += xOffset;
-                uv[4] += xOffset;
-                uv[6] += xOffset;
-                uv[1] += yOffset;
-                uv[3] += yOffset;
-                uv[5] += yOffset;
-                uv[7] += yOffset;
+                uv[U] += xOffset;
+                uv[U + 2] += xOffset;
+                uv[U + 4] += xOffset;
+                uv[U + 6] += xOffset;
+                uv[V] += yOffset;
+                uv[V + 2] += yOffset;
+                uv[V + 4] += yOffset;
+                uv[V + 6] += yOffset;
                 quad++;
             } while ((u16)i < header->flatQuads + header->shadedQuads);
         }
@@ -299,7 +301,7 @@ void FieldFx_ModelDraw(FieldTexturedModel *model, GteMatrix *placement)
                 FieldModelLink link;
 
                 ft3->color0.word = MODEL_COLOR(model, v0->color);
-                gte_stsxy3(&ft3->x0, &ft3->x1, &ft3->x2);
+                gte_stsxy3(PE1_GP0_WORD(ft3->x0), PE1_GP0_WORD(ft3->x1), PE1_GP0_WORD(ft3->x2));
                 ft3->tag.length = 7;
                 ft3->color0.rgb.code = 0x24;
                 if (sp->semiTrans) {
@@ -339,7 +341,7 @@ void FieldFx_ModelDraw(FieldTexturedModel *model, GteMatrix *placement)
                 gt3->color0.word = MODEL_COLOR(model, v0->color);
                 gt3->color1.word = MODEL_COLOR(model, v1->color);
                 gt3->color2.word = MODEL_COLOR(model, v2->color);
-                gte_stsxy3(&gt3->x0, &gt3->x1, &gt3->x2);
+                gte_stsxy3(PE1_GP0_WORD(gt3->x0), PE1_GP0_WORD(gt3->x1), PE1_GP0_WORD(gt3->x2));
                 gt3->tag.length = 9;
                 gt3->color0.rgb.code = 0x34;
                 if (sp->semiTrans) {
@@ -379,11 +381,11 @@ void FieldFx_ModelDraw(FieldTexturedModel *model, GteMatrix *placement)
                 FieldModelLink link;
 
                 ft4->color0.word = MODEL_COLOR(model, v0->color);
-                gte_stsxy3(&ft4->x0, &ft4->x1, &ft4->x2);
+                gte_stsxy3(PE1_GP0_WORD(ft4->x0), PE1_GP0_WORD(ft4->x1), PE1_GP0_WORD(ft4->x2));
                 v3 = MODEL_VERTEX(model, quad->vertex[3]);
                 gte_ldv0(v3);
                 gte_rtps();
-                gte_stsxy2(&ft4->x3);
+                gte_stsxy2(PE1_GP0_WORD(ft4->x3));
                 ft4->tag.length = 9;
                 ft4->color0.rgb.code = 0x2C;
                 if (sp->semiTrans) {
@@ -420,14 +422,14 @@ void FieldFx_ModelDraw(FieldTexturedModel *model, GteMatrix *placement)
                 FieldModelLink link;
 
                 gt4->color0.word = MODEL_COLOR(model, v0->color);
-                gte_stsxy3(&gt4->x0, &gt4->x1, &gt4->x2);
+                gte_stsxy3(PE1_GP0_WORD(gt4->x0), PE1_GP0_WORD(gt4->x1), PE1_GP0_WORD(gt4->x2));
                 v3 = MODEL_VERTEX(model, quad->vertex[3]);
                 gt4->color1.word = MODEL_COLOR(model, v1->color);
                 gte_ldv0(v3);
                 gt4->color2.word = MODEL_COLOR(model, v2->color);
                 gte_rtps();
                 gt4->color3.word = MODEL_COLOR(model, v3->color);
-                gte_stsxy2(&gt4->x3);
+                gte_stsxy2(PE1_GP0_WORD(gt4->x3));
                 gt4->tpage = sp->tpage;
                 gt4->clut = sp->clut;
                 gt4->tag.length = 12;

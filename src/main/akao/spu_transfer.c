@@ -1,5 +1,6 @@
 #include "common.h"
 #include "pe1/akao.h"
+#include "pe1/akao/stream.h"
 #include "pe1/akao/file_header.h"
 #include "pe1/akao/init_state.h"
 #include "pe1/akao/tick.h"
@@ -8,7 +9,21 @@
 #include "pe1/psyq_spu_internal.h"
 
 int Spu_ValidateSampleHeader(void *header) {
-    return ((AkaoFilePrefix *)header)->magic + 0xB0BEB4BF;
+    return Pe1_ReadLe32(&((AkaoFilePrefix *)header)->magic) + 0xB0BEB4BF;
+}
+
+/* Copy instrument records from a sound file: words except for the envelope bytes at 8-15. */
+void Akao_LoadInstruments(AkaoInstrument *target, const void *records, unsigned count) {
+    const AkaoInstrument *source = records;
+    unsigned i;
+
+    for (; count != 0; --count, ++source, ++target) {
+        *target = *source;
+        target->start_address = Pe1_ReadLe32(&source->start_address);
+        target->loop_address = Pe1_ReadLe32(&source->loop_address);
+        for (i = 0; i < 12; ++i)
+            target->pitch[i] = Pe1_ReadLe32(&source->pitch[i]);
+    }
 }
 
 void Spu_ClearTransferCallback(void) {
@@ -37,9 +52,8 @@ void Spu_WaitTransferDone(void) {
 }
 
 s32 Spu_UploadSampleBlock(s32 *header, s32 wait) {
-    u32 *src;
-    u32 *dst;
-    s32 size; /* ADPCM byte count, then the instrument word count */
+    AkaoInstrument *src;
+    s32 size; /* ADPCM byte count */
     s32 first;
     s32 end;
     s32 count;
@@ -49,27 +63,20 @@ s32 Spu_UploadSampleBlock(s32 *header, s32 wait) {
         /* Walk the header words after the file prefix: SPU address,
          * ADPCM size, first and end instrument, then the records. */
         header += 4;
-        SpuSetTransferStartAddr(*header++);
-        size = *header++;
-        first = *header++;
-        end = *header;
-        src = (u32 *)(header + 9);
+        SpuSetTransferStartAddr(Pe1_ReadLe32(header++));
+        size = Pe1_ReadLe32(header++);
+        first = Pe1_ReadLe32(header++);
+        end = Pe1_ReadLe32(header);
+        src = (AkaoInstrument *)(header + 9);
         if (end == 0) {
             end = 0x100;
         }
 
         count = end - first;
         /* The ADPCM data follows the instrument records. */
-        Spu_UploadWithPrepare((AkaoInstrument *)src + count, size);
+        Spu_UploadWithPrepare(src + count, size);
 
-        dst = (u32 *)&g_AkaoInstrumentTable[first];
-        size = count * (sizeof(AkaoInstrument) / sizeof(u32));
-        if (size != 0) {
-            do {
-                size--;
-                *dst++ = *src++;
-            } while (size != 0);
-        }
+        Akao_LoadInstruments(&g_AkaoInstrumentTable[first], src, count);
 
         if (wait != 0) {
             Spu_WaitTransferDone();

@@ -64,7 +64,7 @@ typedef struct FieldFxTaskContext {
     FieldFxTaskSlot slots[8];
     FieldFxTaskTable *table;
     /* Native list headers, entries and pointers may take twice the PS1 space. */
-    _Alignas(void *) char arena[0x97C * (sizeof(void *) / sizeof(u32))];
+    _Alignas(void *) char arena[0x97C * 2];
 } FieldFxTaskContext;
 
 PE1_STATIC_ASSERT(sizeof(FieldFxTaskSlot) == 3 * sizeof(void *), fieldfx_task_slot_size);

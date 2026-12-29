@@ -1,6 +1,7 @@
 #include "common.h"
 #include "pe1/entity_allocation.h"
 #include "pe1/akao/commands.h"
+#include "pe1/archive_order.h"
 #include "pe1/asset_tim.h"
 #include "pe1/battle_status.h"
 #include "pe1/boot.h"
@@ -137,7 +138,10 @@ int Boot_LoadOverlayTables(void) {
     while ((status = CdRom_PollReady()) > 0) {}
     if (status < 0) return -3;
     main_table = (TimRelativeTable *)state->scene_object_work;
-    for (i = 0; i < 3; ++i)
+    if (!TimTable_ToNative(main_table, (size_t)ranges[0].sectors * PE_IMAGE_SECTOR_SIZE)) return -3;
+    /* Retail always uploads three, but the USA file has two: the third was read from
+     * inside the first and had no height. The first offset is where the list ends. */
+    for (i = 0; i < 3 && (u32)i < main_table->offsets[0] / 4; ++i)
         Asset_LoadTimImage(SceneAsset_ResolveOffset(main_table, ((u32 *)main_table)[i]));
 
     if (CdRom_ReadSectors(ranges[1].lba, 0, state->object_texture_blob,
@@ -145,6 +149,7 @@ int Boot_LoadOverlayTables(void) {
     while ((status = CdRom_PollReady()) > 0) {}
     if (status < 0) return -5;
     large_table = (TimRelativeTable *)state->object_texture_blob;
+    if (!TimTable_ToNative(large_table, (size_t)ranges[1].sectors * PE_IMAGE_SECTOR_SIZE)) return -5;
     for (i = 0; i < 0x106; ++i)
         Asset_LoadTimImage(SceneAsset_ResolveOffset(large_table, ((u32 *)large_table)[i]));
     DrawSync(0);
@@ -206,9 +211,10 @@ int CdRom_LoadBootAudio(void) {
     };
     const CreditsLayout layout = kLayouts[PE_JAPAN ? PE_REGION_JAPAN : PE_REGION_USA];
     if(bytes<(u32)(g_BootDisplayFontTim-g_CdLoadAreaBase)+8 || !memchr(g_CdLoadAreaBase+4,0,24))return -4;
-    u32 magic;memcpy(&magic,g_BootDisplayFontTim,4);if(magic!=16)return -4;
+    if(Pe1_ReadLe32(g_BootDisplayFontTim)!=16)return -4;
+    if(!TimImage_ToNative(g_BootDisplayFontTim,bytes-(size_t)(g_BootDisplayFontTim-g_CdLoadAreaBase)))return -4;
     for(unsigned i=0;i<745;++i){
-        u32 address;memcpy(&address,g_CdLoadAreaBase+layout.lines+i*4,4);
+        u32 address=Pe1_ReadLe32(g_CdLoadAreaBase+layout.lines+i*4);
         if(address<layout.first_line || address>=layout.line_end)return -4;
         size_t offset=address-layout.base;
         const u8 *line=g_CdLoadAreaBase+offset;
@@ -218,7 +224,7 @@ int CdRom_LoadBootAudio(void) {
     }
     u32 previous=0;
     for(unsigned i=0;i<31;++i){
-        u32 address;memcpy(&address,g_CdLoadAreaBase+layout.images+i*4,4);
+        u32 address=Pe1_ReadLe32(g_CdLoadAreaBase+layout.images+i*4);
         if(address<layout.first_image || address<previous || (u64)address-layout.base+8>bytes)return -4;
         images[i]=g_CdLoadAreaBase+(address-layout.base);previous=address;
     }

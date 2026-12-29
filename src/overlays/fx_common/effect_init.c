@@ -2,9 +2,9 @@
 #include "fx_common_setup.h"
 
 #define SET_RGB(color, r, g, b) \
-    (color)[0] = (r);           \
-    (color)[1] = (g);           \
-    (color)[2] = (b)
+    (color)[PE1_GP0_BYTE(0)] = (r);           \
+    (color)[PE1_GP0_BYTE(1)] = (g);           \
+    (color)[PE1_GP0_BYTE(2)] = (b)
 
 /* Build both frame buffers' full-screen gradient quads (sky, shade, the
  * semi-transparent bottom and top fades) and their three draw modes. */

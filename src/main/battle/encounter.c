@@ -1,4 +1,5 @@
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/akao/commands.h"
 #include "pe1/aya.h"
 #include "pe1/battle.h"
@@ -177,7 +178,7 @@ void Battle_StartEncounter(int mode) {
 
     i = 0;
     neg_one = -1;
-    *(u8 *)&g_BattleResultFlags = 0;
+    g_BattleResultFlags &= ~0xFFu;
     initial_flags = g_BattleResultFlags;
     g_BattleScanPanel.target = 0;
     g_BattleSaveOverlayActive = 0;
@@ -1792,18 +1793,22 @@ void Battle_InitEquipLists(AyaBattleState **out) {
 /* USA templates at 0x80010928 and 0x80010998. Index native fields so the
  * widened FieldActorState pointer/padding cannot shift these defaults. */
 #define STATE_WORD(field) (PE1_OFFSETOF(Combatant, field) / sizeof(s32))
+/* Two halfword fields in memory order. */
+#define STATE_HALVES(first, second) \
+    (PE1_BIG_ENDIAN ? (first) << 16 | (second) : (second) << 16 | (first))
 AyaBattleState g_AyaBattleStateInitial = {
     .words = {
-        [STATE_WORD(field04)] = 1,
+        [STATE_WORD(field04)] = STATE_HALVES(1, 0),
         [STATE_WORD(exp_or_acc)] = 0x500000,
-        [STATE_WORD(curHP)] = 0x002d002d,
-        [STATE_WORD(maxHP)] = 0x0014002d,
-        [STATE_WORD(stat20)] = 0x00190014,
+        [STATE_WORD(curHP)] = STATE_HALVES(0x2d, 0x2d),
+        [STATE_WORD(maxHP)] = STATE_HALVES(0x2d, 0x14),
+        [STATE_WORD(stat20)] = STATE_HALVES(0x14, 0x19),
         [STATE_WORD(maxAtk)] = 0x500000,
         [STATE_WORD(atbRate)] = 0x1b58,
         [STATE_WORD(atbGauge)] = -1,
     },
 };
+#undef STATE_HALVES
 #undef STATE_WORD
 BattleStateTail g_SavedBattleStateTailInitial;
 

@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include <math.h>
 #include "pe1/field_billboard.h"
@@ -37,6 +38,14 @@ u16 g_FieldFxSpriteTpageX, g_FieldFxSpriteTpageY, g_FieldFxSpriteTpageValue;
 u16 g_FieldFxSpriteClutX, g_FieldFxSpriteClutY;
 GteShortVector g_FieldFxCellQuad[4];
 char g_FieldSpriteWrongColorModeMsg[] = "Wrong Color Mode\n";
+
+
+static void FieldFx_ScalePacketColor(int scale, u8 *src, u32 *packet_color)
+{
+    u8 rgb[3];
+    FieldFx_ScaleColor(scale, src, rgb);
+    Pe1_SetPacketRgb(packet_color, rgb);
+}
 
 void FieldFx_SetSpriteTexturePreset(u8 mode) {
     if (mode == 0) {
@@ -262,13 +271,13 @@ void FieldFx_DrawOrientedSprite(FieldOrientedSprite *sprite)
         packet->code = packet->code & ~2;
     }
     gte_stotz(&g_FieldFxScratch->depth);
-    gte_stsxy3(&packet->x0, &packet->x1, &packet->x2);
+    gte_stsxy3(PE1_GP0_WORD(packet->x0), PE1_GP0_WORD(packet->x1), PE1_GP0_WORD(packet->x2));
     gte_ldv0(&g_FieldFxCellQuad[3]);
     gte_rtps();
     packet->tpage = g_FieldFxSpriteTpageValue;
     packet->clut = GetClut(g_FieldFxSpriteClutX + g_FieldFxScratch->clutX,
                            g_FieldFxSpriteClutY + g_FieldFxScratch->clutY);
-    gte_stsxy2(&packet->x3);
+    gte_stsxy2(PE1_GP0_WORD(packet->x3));
     Psyz_GteSetPgxpEffectMode(0);
     packet->tag.address = STRIP_OT(g_FieldFxScratch->depth + sprite->depth)->address;
     link.tag = &packet->tag;
@@ -421,10 +430,10 @@ void FieldFx_DrawBillboard(FieldBillboard *board)
             float f_hw = (float)(f_w * 16.0 * (double)distance / f_denom);
             float f_hh = (float)(f_h * 16.0 * (double)distance / f_denom);
             u32 sxy0, sxy1, sxy2, sxy3;
-            memcpy(&sxy0, &packet->x0, sizeof(sxy0));
-            memcpy(&sxy1, &packet->x1, sizeof(sxy1));
-            memcpy(&sxy2, &packet->x2, sizeof(sxy2));
-            memcpy(&sxy3, &packet->x3, sizeof(sxy3));
+            memcpy(&sxy0, PE1_GP0_WORD(packet->x0), sizeof(sxy0));
+            memcpy(&sxy1, PE1_GP0_WORD(packet->x1), sizeof(sxy1));
+            memcpy(&sxy2, PE1_GP0_WORD(packet->x2), sizeof(sxy2));
+            memcpy(&sxy3, PE1_GP0_WORD(packet->x3), sizeof(sxy3));
             if (board->angle != 0) {
                 double ang = (double)board->angle * (6.28318530717958647692 / 4096.0);
                 float ca = (float)cos(ang);
@@ -438,15 +447,15 @@ void FieldFx_DrawBillboard(FieldBillboard *board)
                 float y2_off = -f_hw * sa + f_hh * ca;
                 float x3_off =  f_hw * ca - f_hh * sa;
                 float y3_off =  f_hw * sa + f_hh * ca;
-                Psyz_GteStorePgxpVertex(&packet->x0, sxy0, f_cx + x0_off, f_cy + y0_off, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x1, sxy1, f_cx + x1_off, f_cy + y1_off, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x2, sxy2, f_cx + x2_off, f_cy + y2_off, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x3, sxy3, f_cx + x3_off, f_cy + y3_off, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x0), sxy0, f_cx + x0_off, f_cy + y0_off, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x1), sxy1, f_cx + x1_off, f_cy + y1_off, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x2), sxy2, f_cx + x2_off, f_cy + y2_off, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x3), sxy3, f_cx + x3_off, f_cy + y3_off, f_cw);
             } else {
-                Psyz_GteStorePgxpVertex(&packet->x0, sxy0, f_cx - f_hw, f_cy - f_hh, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x1, sxy1, f_cx + f_hw, f_cy - f_hh, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x2, sxy2, f_cx - f_hw, f_cy + f_hh, f_cw);
-                Psyz_GteStorePgxpVertex(&packet->x3, sxy3, f_cx + f_hw, f_cy + f_hh, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x0), sxy0, f_cx - f_hw, f_cy - f_hh, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x1), sxy1, f_cx + f_hw, f_cy - f_hh, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x2), sxy2, f_cx - f_hw, f_cy + f_hh, f_cw);
+                Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x3), sxy3, f_cx + f_hw, f_cy + f_hh, f_cw);
             }
         }
     }
@@ -476,9 +485,9 @@ void FieldFx_DrawBillboard(FieldBillboard *board)
  * reload loads them into t1..t3 in turn, as retail does. */
 void FieldFx_DrawGlowSprite(FieldGlowSprite *sprite, GteMatrix *placement, u8 mode)
 {
-    s16 *xy0;
-    s16 *xy1;
-    s16 *xy2;
+    u32 *xy0;
+    u32 *xy1;
+    u32 *xy2;
     FieldStripPacket *packet;
     GteShortVector position;
     int swap[4];
@@ -516,7 +525,7 @@ void FieldFx_DrawGlowSprite(FieldGlowSprite *sprite, GteMatrix *placement, u8 mo
         gte_ldrotmatrix((const GteMatrixWords *)placement);
         gte_ldtransmatrix((const GteMatrixWords *)placement);
     }
-    FieldFx_ScaleColor((s16)sprite->depth, &sprite->r, &packet->r0);
+    FieldFx_ScalePacketColor((s16)sprite->depth, &sprite->r, PE1_GP0_WORD(packet->r0));
     Psyz_GteSetPgxpEffectMode(1);
     gte_ldv3(g_FieldFxCellQuad, &g_FieldFxCellQuad[1], &g_FieldFxCellQuad[2]);
     gte_rtpt_padded();
@@ -567,9 +576,9 @@ void FieldFx_DrawGlowSprite(FieldGlowSprite *sprite, GteMatrix *placement, u8 mo
     gte_stotz(&g_FieldFxScratch->depth);
     g_FieldFxScratch->depth += sprite->offset;
     if (g_FieldFxScratch->depth - 1 < 0xFFFU) {
-        xy0 = &packet->x0;
-        xy1 = &packet->x1;
-        xy2 = &packet->x2;
+        xy0 = PE1_GP0_WORD(packet->x0);
+        xy1 = PE1_GP0_WORD(packet->x1);
+        xy2 = PE1_GP0_WORD(packet->x2);
         gte_stsxy3(xy0, xy1, xy2);
         gte_ldv0(&g_FieldFxCellQuad[3]);
         gte_cop2_hazard_slot();
@@ -578,7 +587,7 @@ void FieldFx_DrawGlowSprite(FieldGlowSprite *sprite, GteMatrix *placement, u8 mo
         packet->tpage = g_FieldFxSpriteTpageValue;
         packet->clut = GetClut(g_FieldFxSpriteClutX + g_FieldFxScratch->clutX,
                                g_FieldFxSpriteClutY + g_FieldFxScratch->clutY);
-        gte_stsxy2(&packet->x3);
+        gte_stsxy2(PE1_GP0_WORD(packet->x3));
         packet->tag.address = STRIP_OT(g_FieldFxScratch->depth)->address;
         link.tag = &packet->tag;
         STRIP_OT(g_FieldFxScratch->depth)->address = link.word;
@@ -590,9 +599,9 @@ void FieldFx_DrawGlowSprite(FieldGlowSprite *sprite, GteMatrix *placement, u8 mo
 /* Draw a quad with four independently shaded corners. */
 void FieldFx_DrawShadedQuad(FieldShadedQuadColors *colors, GteMatrix *placement,
                    u8 mode) {
-    s16 *xy0;
-    s16 *xy1;
-    s16 *xy2;
+    u32 *xy0;
+    u32 *xy1;
+    u32 *xy2;
     FieldShadedQuadPacket *packet;
     GteShortVector position;
     s32 flag;
@@ -629,10 +638,10 @@ void FieldFx_DrawShadedQuad(FieldShadedQuadColors *colors, GteMatrix *placement,
         gte_ldrotmatrix((const GteMatrixWords *)placement);
         gte_ldtransmatrix((const GteMatrixWords *)placement);
     }
-    FieldFx_ScaleColor(colors->brightness, colors->rgb[0], &packet->r0);
-    FieldFx_ScaleColor(colors->brightness, colors->rgb[1], &packet->r1);
-    FieldFx_ScaleColor(colors->brightness, colors->rgb[2], &packet->r2);
-    FieldFx_ScaleColor(colors->brightness, colors->rgb[3], &packet->r3);
+    FieldFx_ScalePacketColor(colors->brightness, colors->rgb[0], PE1_GP0_WORD(packet->r0));
+    FieldFx_ScalePacketColor(colors->brightness, colors->rgb[1], PE1_GP0_WORD(packet->r1));
+    FieldFx_ScalePacketColor(colors->brightness, colors->rgb[2], PE1_GP0_WORD(packet->r2));
+    FieldFx_ScalePacketColor(colors->brightness, colors->rgb[3], PE1_GP0_WORD(packet->r3));
     Psyz_GteSetPgxpEffectMode(1);
     gte_ldv3(g_FieldFxCellQuad, &g_FieldFxCellQuad[1], &g_FieldFxCellQuad[2]);
     gte_rtpt_padded();
@@ -650,15 +659,15 @@ void FieldFx_DrawShadedQuad(FieldShadedQuadColors *colors, GteMatrix *placement,
     gte_stotz(&g_FieldFxScratch->depth);
     g_FieldFxScratch->depth += colors->depth;
     if (g_FieldFxScratch->depth - 1 < 0xFFFU) {
-        xy0 = &packet->x0;
-        xy1 = &packet->x1;
-        xy2 = &packet->x2;
+        xy0 = PE1_GP0_WORD(packet->x0);
+        xy1 = PE1_GP0_WORD(packet->x1);
+        xy2 = PE1_GP0_WORD(packet->x2);
         gte_stsxy3(xy0, xy1, xy2);
         gte_ldv0(&g_FieldFxCellQuad[3]);
         gte_cop2_hazard_slot();
         gte_cop2_hazard_slot();
         gte_rtps_command();
-        gte_stsxy2(&packet->x3);
+        gte_stsxy2(PE1_GP0_WORD(packet->x3));
         packet->tag.address = SHADED_QUAD_OT(g_FieldFxScratch->depth)->address;
         link.tag = &packet->tag;
         SHADED_QUAD_OT(g_FieldFxScratch->depth)->address = link.word;
@@ -756,20 +765,19 @@ void FieldFx_DrawShadedRing(FieldShadedRing *ring, GteMatrix *placement, u8 mode
         c = ring->mode + i;
         d = ring->mode + next;
         g_FieldFxScratch->depth = RotTransPers4(&points[a], &points[next], &points[c],
-                                          &points[d], &packet->x0, &packet->x1,
-                                          &packet->x2, &packet->x3, &p, &flag);
-        /* Copy complete colour payloads without alignment or aliasing assumptions. */
-        memcpy(&packet->c0, outer, sizeof(packet->c0));
-        memcpy(&packet->c1, outer, sizeof(packet->c1));
-        memcpy(&packet->c2, inner, sizeof(packet->c2));
-        memcpy(&packet->c3, inner, sizeof(packet->c3));
+                                          &points[d], PE1_GP0_WORD(packet->x0), PE1_GP0_WORD(packet->x1),
+                                          PE1_GP0_WORD(packet->x2), PE1_GP0_WORD(packet->x3), &p, &flag);
+        packet->c0.word = Pe1_ReadLe32(outer);
+        packet->c1.word = Pe1_ReadLe32(outer);
+        packet->c2.word = Pe1_ReadLe32(inner);
+        packet->c3.word = Pe1_ReadLe32(inner);
         packet->tag.length = 8;
-        packet->c0.rgb[3] = 0x38;
+        packet->c0.rgb[PE1_GP0_BYTE(3)] = 0x38;
         /* PSY-Q setSemiTrans(packet, g_FieldFxSpriteSemiTrans). */
         if (g_FieldFxSpriteSemiTrans) {
-            packet->c0.rgb[3] = packet->c0.rgb[3] | 2;
+            packet->c0.rgb[PE1_GP0_BYTE(3)] = packet->c0.rgb[PE1_GP0_BYTE(3)] | 2;
         } else {
-            packet->c0.rgb[3] = packet->c0.rgb[3] & ~2;
+            packet->c0.rgb[PE1_GP0_BYTE(3)] = packet->c0.rgb[PE1_GP0_BYTE(3)] & ~2;
         }
         packet->tag.address = RING_OT(g_FieldFxScratch->depth + ring->offset)->address;
         link.tag = &packet->tag;
@@ -895,9 +903,9 @@ void FieldFx_DrawTexturedStrip(FieldTexturedStrip *strip)
         gte_ldrotmatrix(g_ViewMatrixSlot.value);
         gte_ldtransmatrix(g_ViewMatrixSlot.value);
         depth = RotTransPers4(&quad[0], &quad[1], &quad[2], &quad[3],
-                              &packet->x0, &packet->x1, &packet->x2,
-                              &packet->x3, &p, &flag);
-        FieldFx_ScaleColor(node->brightness, node->rgb, &packet->r0);
+                              PE1_GP0_WORD(packet->x0), PE1_GP0_WORD(packet->x1), PE1_GP0_WORD(packet->x2),
+                              PE1_GP0_WORD(packet->x3), &p, &flag);
+        FieldFx_ScalePacketColor(node->brightness, node->rgb, PE1_GP0_WORD(packet->r0));
         packet->u0 = g_FieldFxScratch->u;
         packet->v0 = g_FieldFxScratch->v;
         packet->u1 = g_FieldFxScratch->u + g_FieldFxSpriteCellUMax;
@@ -1005,15 +1013,15 @@ static void FieldFx_EmitScriptSpriteQuad(void)
     if (has_pgxp) {
         float f_half = (float)((double)numerator / ((double)denominator * 2.0));
         u32 sxy0, sxy1, sxy2, sxy3;
-        memcpy(&sxy0, &packet->x0, sizeof(sxy0));
-        memcpy(&sxy1, &packet->x1, sizeof(sxy1));
-        memcpy(&sxy2, &packet->x2, sizeof(sxy2));
-        memcpy(&sxy3, &packet->x3, sizeof(sxy3));
+        memcpy(&sxy0, PE1_GP0_WORD(packet->x0), sizeof(sxy0));
+        memcpy(&sxy1, PE1_GP0_WORD(packet->x1), sizeof(sxy1));
+        memcpy(&sxy2, PE1_GP0_WORD(packet->x2), sizeof(sxy2));
+        memcpy(&sxy3, PE1_GP0_WORD(packet->x3), sizeof(sxy3));
         Psyz_GteSetPgxpEffectMode(1);
-        Psyz_GteStorePgxpVertex(&packet->x0, sxy0, f_cx - f_half, f_cy - f_half, f_cw);
-        Psyz_GteStorePgxpVertex(&packet->x1, sxy1, f_cx + f_half, f_cy - f_half, f_cw);
-        Psyz_GteStorePgxpVertex(&packet->x2, sxy2, f_cx - f_half, f_cy + f_half, f_cw);
-        Psyz_GteStorePgxpVertex(&packet->x3, sxy3, f_cx + f_half, f_cy + f_half, f_cw);
+        Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x0), sxy0, f_cx - f_half, f_cy - f_half, f_cw);
+        Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x1), sxy1, f_cx + f_half, f_cy - f_half, f_cw);
+        Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x2), sxy2, f_cx - f_half, f_cy + f_half, f_cw);
+        Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x3), sxy3, f_cx + f_half, f_cy + f_half, f_cw);
         Psyz_GteSetPgxpEffectMode(0);
     }
     int layer = (int)(depth >> 2) - 8;

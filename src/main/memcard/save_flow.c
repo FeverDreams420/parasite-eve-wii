@@ -21,6 +21,7 @@
 #include "pe1/menu_widget.h"
 #include "pe1/psyq_bios.h"
 #include "pe1/resident_tables.h"
+#include "pe1/byte_order.h"
 #include "pe1/save.h"
 #include "pe1/save_blob.h"
 #include "pe1/save_tail_state.h"
@@ -654,6 +655,58 @@ const MemCardSaveSupportData g_MemCardSaveSupportData __attribute__((used)) = {
     {0, 0, 0, 0},
 };
 
+/* A save keeps the PS1's little-endian order, so that it is the same file everywhere.
+ * On a big-endian host this turns a whole save image, or its first `size` bytes, from one
+ * order to the other. The icon and the bytes of the reserved areas are left alone. */
+#if PE1_BIG_ENDIAN
+enum { SAVE_STATE = 0x100, SAVE_TAIL = SAVE_STATE + 0x12E4, SAVE_AYA = SAVE_TAIL + 0x818,
+       SAVE_ACTION = SAVE_AYA + 0x70, SAVE_ATTRIBUTES = SAVE_ACTION + 0x18 };
+static const struct { u16 at, count, bytes; } s_SaveFields[] = {
+    {0, 1, 2},                                          /* "SC" */
+    {SAVE_STATE + 0x08, 2, 4},                          /* play time, game time */
+    {SAVE_STATE + 0x20, 1, 4}, {SAVE_STATE + 0x26, 2, 2}, {SAVE_STATE + 0x30, 1, 4}, /* AyaSaveState */
+    {SAVE_STATE + 0x3E, 1, 2}, {SAVE_STATE + 0x44, 1, 4}, {SAVE_STATE + 0x48, 9, 2},
+    {SAVE_STATE + 0x5C, 4, 2},                          /* time class, map, clamp */
+    {SAVE_STATE + 0x64, 1, 4}, {SAVE_STATE + 0x68, 50, 2}, /* blend colour, items */
+    {SAVE_STATE + 0x10CC, 6 + 100 + 82, 2},             /* ammo, storage, special storage */
+    {SAVE_TAIL, 512 + 3, 4}, {SAVE_TAIL + 0x80C, 1, 2}, /* script variables, flags */
+    {SAVE_AYA + 0x00, 1, 4}, {SAVE_AYA + 0x04, 2, 2}, {SAVE_AYA + 0x08, 1, 4}, /* Combatant */
+    {SAVE_AYA + 0x0C, 3, 2}, {SAVE_AYA + 0x1C, 6, 2}, {SAVE_AYA + 0x28, 4, 4},
+    {SAVE_AYA + 0x38, 1, 2}, {SAVE_AYA + 0x3C, 6, 2}, {SAVE_AYA + 0x4A, 1, 2},
+    {SAVE_AYA + 0x4C, 1, 4}, {SAVE_AYA + 0x50, 3, 2}, {SAVE_AYA + 0x58, 3, 2},
+    {SAVE_AYA + 0x60, 3, 2}, {SAVE_AYA + 0x68, 2, 4},
+    {SAVE_ACTION, 4, 2}, {SAVE_ACTION + 0x08, 4, 4},    /* WeaponListOutput */
+    {SAVE_ATTRIBUTES, 2, 4},
+};
+
+static void Save_SwapFields(u8 *image, unsigned at, unsigned count, unsigned bytes, unsigned size) {
+    for (; count && at + bytes <= size; --count, at += bytes)
+        for (unsigned i = 0; i < bytes / 2; ++i) {
+            u8 other = image[at + i];
+            image[at + i] = image[at + bytes - 1 - i];
+            image[at + bytes - 1 - i] = other;
+        }
+}
+
+static void Save_SwapImage(u8 *image, unsigned size) {
+    for (unsigned i = 0; i < sizeof(s_SaveFields) / sizeof(s_SaveFields[0]); ++i)
+        Save_SwapFields(image, s_SaveFields[i].at, s_SaveFields[i].count, s_SaveFields[i].bytes, size);
+    for (unsigned i = 0; i < 128; ++i)                  /* ItemDataRecord ammo and bonuses */
+        Save_SwapFields(image, SAVE_STATE + 0xCC + i * 0x20 + 0x0A, 5, 2, size);
+}
+
+/* The first 0x80 bytes of the state, read on their own for the slot list. */
+static void Save_SwapPreview(u8 *preview) {
+    u8 image[SAVE_STATE + 0x80];
+    memcpy(image + SAVE_STATE, preview, 0x80);
+    Save_SwapImage(image, sizeof(image));
+    memcpy(preview, image + SAVE_STATE, 0x80);
+}
+#else
+#define Save_SwapImage(image, size) ((void)0)
+#define Save_SwapPreview(preview) ((void)0)
+#endif
+
 int Save_BuildCardFile(char *path) {
 #ifdef PE_MODS
     char mapped_save_path[4096];
@@ -695,6 +748,7 @@ int Save_BuildCardFile(char *path) {
     inventory_phase = 1;
     PE_HOOK(PE_HOOK_SAVE_INVENTORY, &inventory_phase);
     if (tail_result < 0) return -1;
+    Save_SwapImage(g_MemCardFileBuffer, sizeof(g_MemCardFileBuffer));
 
     {
         u8 *data = g_MemCardFileBuffer;
@@ -715,6 +769,7 @@ int Save_BuildCardFile(char *path) {
         } while ((i & 0xFFFF) < 0x2000);
         crc = ~checksum & 0xFFFF;
     }
+    crc = Pe1_ReadLe32(&crc);
     __builtin_memcpy(g_SaveIoCursor, &crc, 4);
     g_SaveIoCursor += 4;
 
@@ -1161,6 +1216,7 @@ void MemCard_UpdateSaveState(int port) {
         }
         close(state->fileDescriptor);
         state->fileDescriptor = -1;
+        Save_SwapPreview(g_MemCardPreviewBuffers[port].bytes);
         MemCard_ApplySavePreview(&state->slots[state->selectedSlot],
                                  &g_MemCardPreviewBuffers[port].preview);
 #ifdef PE_MODS
@@ -1315,7 +1371,7 @@ void Save_LoadCardFileIntoRuntime(void) {
     /* Validate the unchanged file before committing any runtime fields. */
     const size_t crc_offset = 0x100 + 0x12E4 + 0x8A8;
     u32 expected_crc;
-    memcpy(&expected_crc, g_MemCardFileBuffer + crc_offset, sizeof(expected_crc));
+    expected_crc = Pe1_ReadLe32(g_MemCardFileBuffer + crc_offset);
     u32 crc = 0xFFFF;
     g_MemCardLoadSucceeded = 0;
     for (size_t i = 0; i < sizeof(g_MemCardFileBuffer); ++i) {
@@ -1324,6 +1380,7 @@ void Save_LoadCardFileIntoRuntime(void) {
         for (unsigned bit = 0; bit < 8; ++bit)
             crc = crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1;
     }
+    if ((~crc & 0xFFFF) == expected_crc) Save_SwapImage(g_MemCardFileBuffer, sizeof(g_MemCardFileBuffer));
     if ((~crc & 0xFFFF) == expected_crc &&
         Inv_ValidateSavedInventory((const SaveRuntimeState *)&g_MemCardSaveStateBuffer)) {
 #ifdef PE_MODS

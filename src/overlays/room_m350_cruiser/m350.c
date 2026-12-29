@@ -638,13 +638,13 @@ int RoomM350_HandSweepController(int event, void *_payload, intptr_t argument) {
                 const GteMatrixWords *words=(const GteMatrixWords *)matrix;
                 /* Field-specific barriers preserve retail load scheduling around
                  * the individual GTE transfers; they are not hardware hazards. */
-                x=words->r11_r12;
-                y=words->r13_r21;
+                x=Pe1_GteReadPair(&words->r11_r12);
+                y=Pe1_GteReadPair(&words->r13_r21);
                 gte_ctc2_0(x);
                 gte_ctc2_1(y);
-                x=words->r22_r23;
-                y=words->r31_r32;
-                z=words->r33_pad;
+                x=Pe1_GteReadPair(&words->r22_r23);
+                y=Pe1_GteReadPair(&words->r31_r32);
+                z=Pe1_GteReadPair(&words->r33_pad);
                 gte_ctc2_2(x);
                 gte_ctc2_3(y);
                 gte_ctc2_4(z);

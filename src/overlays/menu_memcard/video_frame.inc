@@ -120,7 +120,7 @@ void *MENUCARD_UPDATE_VIDEO_FRAME_NAME(VideoDisplay *display) {
     data = MENUCARD_VIDEO_STREAM_BUFFER + sizeof(VideoFrame);
     while (MENUCARD_VIDEO_SECTOR < ((u64)MENUCARD_VIDEO_FILE.size + 2047) / 2048) {
         if (!pe_disc_read_raw(g_CdImage, &MENUCARD_VIDEO_FILE, MENUCARD_VIDEO_SECTOR++, raw)) return 0;
-        memcpy(&header, raw + 24, sizeof(header));
+        MenuCard_ReadVideoHeader(&header, raw + 24);
         if (header.id != 0x160 || header.type != 0x8001) continue; /* Interleaved XA. */
         if (!part) {
             if (header.secCount) return 0;
@@ -137,8 +137,7 @@ void *MENUCARD_UPDATE_VIDEO_FRAME_NAME(VideoDisplay *display) {
         if (++part == frame->nSectors) break;
     }
     if (!part || part != frame->nSectors) return 0;
-    u16 words;
-    memcpy(&words, data, sizeof(words));
+    u16 words = Pe1_ReadLe16(data);
     if (!words || 4u + (u32)words * 4 > 0xfa00) return 0;
     end = MENUCARD_VIDEO_ENTRY->end;
     if (frame->frameCount >= (end - 16)) {

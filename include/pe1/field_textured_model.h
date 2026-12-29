@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_TEXTURED_MODEL_H
 #define PE1_FIELD_TEXTURED_MODEL_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/gte_types.h"
 #include "pe1/render_object.h"
@@ -19,7 +20,7 @@ typedef struct FieldModelVertex {
 typedef union FieldModelColor {
     u32 word;
     struct {
-        u8 r, g, b, code;
+        PE1_GP0_BYTES(r, g, b, code);
     } rgb;
 } FieldModelColor;
 
@@ -58,71 +59,57 @@ typedef union FieldTexturedModel {
 typedef struct FieldModelFt3Packet {
     RenderGpuTag tag;
     FieldModelColor color0;
-    s16 x0, y0;
-    u16 uv0;
-    u16 clut;
-    s16 x1, y1;
-    u16 uv1;
-    u16 tpage;
-    s16 x2, y2;
-    u16 uv2;
-    u16 pad2;
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(u16, uv0, clut);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(u16, uv1, tpage);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_HALVES(u16, uv2, pad2);
 } FieldModelFt3Packet;
 
 /* PSY-Q POLY_GT3. */
 typedef struct FieldModelGt3Packet {
     RenderGpuTag tag;
     FieldModelColor color0;
-    s16 x0, y0;
-    u16 uv0;
-    u16 clut;
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(u16, uv0, clut);
     FieldModelColor color1;
-    s16 x1, y1;
-    u16 uv1;
-    u16 tpage;
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(u16, uv1, tpage);
     FieldModelColor color2;
-    s16 x2, y2;
-    u16 uv2;
-    u16 pad2;
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_HALVES(u16, uv2, pad2);
 } FieldModelGt3Packet;
 
 /* PSY-Q POLY_FT4. */
 typedef struct FieldModelFt4Packet {
     RenderGpuTag tag;
     FieldModelColor color0;
-    s16 x0, y0;
-    u16 uv0;
-    u16 clut;
-    s16 x1, y1;
-    u16 uv1;
-    u16 tpage;
-    s16 x2, y2;
-    u16 uv2;
-    u16 pad2;
-    s16 x3, y3;
-    u16 uv3;
-    u16 pad3;
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(u16, uv0, clut);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(u16, uv1, tpage);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_HALVES(u16, uv2, pad2);
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_HALVES(u16, uv3, pad3);
 } FieldModelFt4Packet;
 
 /* PSY-Q POLY_GT4. */
 typedef struct FieldModelGt4Packet {
     RenderGpuTag tag;
     FieldModelColor color0;
-    s16 x0, y0;
-    u16 uv0;
-    u16 clut;
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(u16, uv0, clut);
     FieldModelColor color1;
-    s16 x1, y1;
-    u16 uv1;
-    u16 tpage;
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(u16, uv1, tpage);
     FieldModelColor color2;
-    s16 x2, y2;
-    u16 uv2;
-    u16 pad2;
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_HALVES(u16, uv2, pad2);
     FieldModelColor color3;
-    s16 x3, y3;
-    u16 uv3;
-    u16 pad3;
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_HALVES(u16, uv3, pad3);
 } FieldModelGt4Packet;
 
 typedef union FieldModelLink {

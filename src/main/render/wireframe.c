@@ -5,6 +5,7 @@
  */
 
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/gte.h"
 #include "pe1/render_anim_position.h"
 #include "pe1/render_animation_frame.h"
@@ -326,7 +327,7 @@ s32 Render_DrawWireframeModel(RenderAnimFrame *frame, void *position, s32 scale,
                     cursor.bytes += sizeof(RenderNativeTag);
                 }
             } else {
-                code_byte = cursor.bytes + sizeof(RenderNativeTag) + 3;
+                code_byte = cursor.bytes + sizeof(RenderNativeTag) + PE1_HIGH_BYTE_OFFSET;
                 do {
                     near_vertex = 0;
                     line_a = 0;

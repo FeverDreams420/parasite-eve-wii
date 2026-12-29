@@ -1,4 +1,5 @@
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe_hooks.h"
 #include "pe1/aya.h"
 #include "pe1/battle_cmd.h"
@@ -981,7 +982,7 @@ void Battle_UseItem(s32 arg0) {
         Inv_SetActiveList(1, &sp10);
         return;
     }
-    if (*(u8 *)&temp_v0->bonusStats[0] == 1) {
+    if (*PE1_LOW_BYTE(temp_v0->bonusStats[0]) == 1) {
         BattleCmd_ChangeWeaponAndSync(arg0);
     }
 }

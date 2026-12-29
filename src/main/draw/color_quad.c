@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include <string.h>
 #include "pe1/bounds_check.h"
@@ -65,7 +66,7 @@ void Draw_AllocColorQuad(int width, int height) {
         Inv_BoundsCheckAssertStub(1);
     }
     if (first != 0) {
-        u32 color = 0x808080;memcpy(&first->r0, &color, sizeof(color));
+        u32 color = 0x808080;memcpy(PE1_GP0_WORD(first->r0), &color, sizeof(color));
         first->tag.length = 8;
         first->code = 0x38;
     }
@@ -129,7 +130,7 @@ void Draw_AllocColorQuad(int width, int height) {
         Inv_BoundsCheckAssertStub(1);
     }
     if (second != 0) {
-        u32 color = 0x808080;memcpy(&second->r0, &color, sizeof(color));
+        u32 color = 0x808080;memcpy(PE1_GP0_WORD(second->r0), &color, sizeof(color));
         second->tag.length = 8;
         second->code = 0x38;
     }
@@ -180,9 +181,9 @@ void Draw_AllocColorQuad(int width, int height) {
     }
     if (tile != 0) {
         if (g_DrawTextDimmed != 0) {
-            memcpy(&tile->r0, &g_DrawColorShaded, sizeof(u32));
+            memcpy(PE1_GP0_WORD(tile->r0), &g_DrawColorShaded, sizeof(u32));
         } else {
-            memcpy(&tile->r0, &g_DrawPrimColor, sizeof(u32));
+            memcpy(PE1_GP0_WORD(tile->r0), &g_DrawPrimColor, sizeof(u32));
         }
         tile->tag.length = 3;
         tile->code = 0x60;

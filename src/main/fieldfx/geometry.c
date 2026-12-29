@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe_hooks.h"
 #include <math.h>
@@ -326,7 +327,7 @@ void FieldFx_DrawShapeQuads(GteShortVector *position, GteRotation *rotation,
     i = 0;
     if (i < g_FieldFxStripPacketCounts[g_FieldFxSpriteParams.parameter0A]) {
         {
-            void *copyEnd = &template.x3;
+            void *copyEnd = PE1_GP0_WORD(template.x3);
         }
         depthOut = &depth;
         for (;;) {
@@ -345,9 +346,9 @@ void FieldFx_DrawShapeQuads(GteShortVector *position, GteRotation *rotation,
             gte_rtpt_command();
             *packet = template;
             {
-                s16 *p0 = &packet->x0;
-                s16 *p1 = &packet->x1;
-                s16 *p2 = &packet->x2;
+                u32 *p0 = PE1_GP0_WORD(packet->x0);
+                u32 *p1 = PE1_GP0_WORD(packet->x1);
+                u32 *p2 = PE1_GP0_WORD(packet->x2);
                 gte_stsxy3(p0, p1, p2);
             }
                         gte_stmac0(depthOut);
@@ -368,7 +369,7 @@ void FieldFx_DrawShapeQuads(GteShortVector *position, GteRotation *rotation,
             depth -= bias;
             if ((u32)depth < 0x1000) {
                 {
-                    s16 *p3 = &packet->x3;
+                    u32 *p3 = PE1_GP0_WORD(packet->x3);
                                         gte_stsxy2(p3);
                 }
 #ifdef PE_PS5_GPU_NATIVE
@@ -534,7 +535,7 @@ void FieldFx_LinkBlendedPacket(void *ordering, void *packet, int mode)
         g_DrawPacketOffset += sizeof(RenderTintMode);
         SetDrawTPage(drawMode, 0, 1, GetTPage(0, mode, 0, 0));
         if (packet) {
-            ((u8 *)packet)[sizeof(RenderGpuTag) + 3] |= 2;
+            ((u8 *)packet)[sizeof(RenderGpuTag) + PE1_GP0_BYTE(3)] |= 2;
             link_packet(ordering, packet);
         }
         link_packet(ordering, drawMode);
@@ -939,9 +940,9 @@ void FieldFx_DrawStarFan(GteShortVector *position, int width, int height, int se
         gte_rtpt_command();
         *packet = template;
         {
-            s16 *xy0 = &packet->x0;
-            s16 *xy1 = &packet->x1;
-            s16 *xy2 = &packet->x2;
+            u32 *xy0 = PE1_GP0_WORD(packet->x0);
+            u32 *xy1 = PE1_GP0_WORD(packet->x1);
+            u32 *xy2 = PE1_GP0_WORD(packet->x2);
             gte_stsxy3(xy0, xy1, xy2);
         }
         {
@@ -951,12 +952,12 @@ void FieldFx_DrawStarFan(GteShortVector *position, int width, int height, int se
             double r0 = (double)radii[i & 1];
             double r1 = (double)radii[(i + 1) & 1];
             u32 sxy0, sxy1, sxy2;
-            memcpy(&sxy0, &packet->x0, sizeof(sxy0));
-            memcpy(&sxy1, &packet->x1, sizeof(sxy1));
-            memcpy(&sxy2, &packet->x2, sizeof(sxy2));
-            Psyz_GteProjectFloatVertex(0.0, 0.0, 0.0, &packet->x0, sxy0);
-            Psyz_GteProjectFloatVertex(cos(a0) * r0, sin(a0) * r0, 0.0, &packet->x1, sxy1);
-            Psyz_GteProjectFloatVertex(cos(a1) * r1, sin(a1) * r1, 0.0, &packet->x2, sxy2);
+            memcpy(&sxy0, PE1_GP0_WORD(packet->x0), sizeof(sxy0));
+            memcpy(&sxy1, PE1_GP0_WORD(packet->x1), sizeof(sxy1));
+            memcpy(&sxy2, PE1_GP0_WORD(packet->x2), sizeof(sxy2));
+            Psyz_GteProjectFloatVertex(0.0, 0.0, 0.0, PE1_GP0_WORD(packet->x0), sxy0);
+            Psyz_GteProjectFloatVertex(cos(a0) * r0, sin(a0) * r0, 0.0, PE1_GP0_WORD(packet->x1), sxy1);
+            Psyz_GteProjectFloatVertex(cos(a1) * r1, sin(a1) * r1, 0.0, PE1_GP0_WORD(packet->x2), sxy2);
         }
         gte_cop2_hazard_slot();
         gte_cop2_hazard_slot();
@@ -1112,9 +1113,9 @@ void FieldFx_DrawRingBand(GteShortVector *position, int inner, int outer, int se
         gte_rtpt_command();
         *packet = template;
         {
-            s16 *xy0 = &packet->x0;
-            s16 *xy1 = &packet->x1;
-            s16 *xy2 = &packet->x2;
+            u32 *xy0 = PE1_GP0_WORD(packet->x0);
+            u32 *xy1 = PE1_GP0_WORD(packet->x1);
+            u32 *xy2 = PE1_GP0_WORD(packet->x2);
             gte_stsxy3(xy0, xy1, xy2);
         }
         gte_cop2_hazard_slot();
@@ -1137,7 +1138,7 @@ void FieldFx_DrawRingBand(GteShortVector *position, int inner, int outer, int se
             Psyz_GteSetPgxpEffectMode(0);
             return;
         }
-        gte_stsxy2(&packet->x3);
+        gte_stsxy2(PE1_GP0_WORD(packet->x3));
         {
             const double kTwoPi = 6.28318530717958647692;
             double a0 = kTwoPi * (double)i / (double)segments;
@@ -1147,14 +1148,14 @@ void FieldFx_DrawRingBand(GteShortVector *position, int inner, int outer, int se
             double r_out = (double)outer;
             double r_in = (double)inner;
             u32 sxy0, sxy1, sxy2, sxy3;
-            memcpy(&sxy0, &packet->x0, sizeof(sxy0));
-            memcpy(&sxy1, &packet->x1, sizeof(sxy1));
-            memcpy(&sxy2, &packet->x2, sizeof(sxy2));
-            memcpy(&sxy3, &packet->x3, sizeof(sxy3));
-            Psyz_GteProjectFloatVertex(ca0 * r_out, sa0 * r_out, 0.0, &packet->x0, sxy0);
-            Psyz_GteProjectFloatVertex(ca1 * r_out, sa1 * r_out, 0.0, &packet->x1, sxy1);
-            Psyz_GteProjectFloatVertex(ca0 * r_in, sa0 * r_in, 0.0, &packet->x2, sxy2);
-            Psyz_GteProjectFloatVertex(ca1 * r_in, sa1 * r_in, 0.0, &packet->x3, sxy3);
+            memcpy(&sxy0, PE1_GP0_WORD(packet->x0), sizeof(sxy0));
+            memcpy(&sxy1, PE1_GP0_WORD(packet->x1), sizeof(sxy1));
+            memcpy(&sxy2, PE1_GP0_WORD(packet->x2), sizeof(sxy2));
+            memcpy(&sxy3, PE1_GP0_WORD(packet->x3), sizeof(sxy3));
+            Psyz_GteProjectFloatVertex(ca0 * r_out, sa0 * r_out, 0.0, PE1_GP0_WORD(packet->x0), sxy0);
+            Psyz_GteProjectFloatVertex(ca1 * r_out, sa1 * r_out, 0.0, PE1_GP0_WORD(packet->x1), sxy1);
+            Psyz_GteProjectFloatVertex(ca0 * r_in, sa0 * r_in, 0.0, PE1_GP0_WORD(packet->x2), sxy2);
+            Psyz_GteProjectFloatVertex(ca1 * r_in, sa1 * r_in, 0.0, PE1_GP0_WORD(packet->x3), sxy3);
         }
         TILE_OT_ENTRY(ot, table, D_800B0E38.ordering[g_ActiveDrawSlot], depth);
         entry = ot.tag;
@@ -1255,7 +1256,7 @@ void FieldFx_DrawRotatedTriangle(GteShortVector *position, GteRotation *rotation
     packet->b2 = color2->b * (s16)intensity / 128;
     gte_stmac0(&depth);
     if (depth != 0) {
-        gte_stsxy3(&packet->x0, &packet->x1, &packet->x2);
+        gte_stsxy3(PE1_GP0_WORD(packet->x0), PE1_GP0_WORD(packet->x1), PE1_GP0_WORD(packet->x2));
         gte_cop2_hazard_slot();
         gte_cop2_hazard_slot();
         gte_avsz3_command();
@@ -1372,7 +1373,7 @@ void FieldFx_DrawHistoryTrail(GteShortVector *head, GteShortVector *tail, u32 co
                 Psyz_GteSetPgxpEffectMode(0);
                 return;
             }
-            gte_stsxy3(&packet->x0, &packet->x1, &packet->x2);
+            gte_stsxy3(PE1_GP0_WORD(packet->x0), PE1_GP0_WORD(packet->x1), PE1_GP0_WORD(packet->x2));
             gte_cop2_hazard_slot();
             gte_cop2_hazard_slot();
             gte_avsz3_command();
@@ -1387,7 +1388,7 @@ void FieldFx_DrawHistoryTrail(GteShortVector *head, GteShortVector *tail, u32 co
             gte_cop2_hazard_slot();
             gte_rtps_command();
             SetPolyG4(packet);
-            gte_stsxy2(&packet->x3);
+            gte_stsxy2(PE1_GP0_WORD(packet->x3));
             fade0 = 128 - i * 128 / count;
             fade1 = 128 - (i + 1) * 128 / count;
             packet->r0 = headColor[0] * fade0 / 128;
@@ -1508,7 +1509,7 @@ void FieldFx_DrawHaloedPoint(void *position, void *colorArg, int scale, int abr)
     glow->r >>= 2;
     glow->g >>= 2;
     glow->b >>= 2;
-    gte_stsxy2(&point->x);
+    gte_stsxy2(PE1_GP0_WORD(point->x));
     gte_stszotz(&depth);
     depth -= (u16)g_FieldFxSpriteParams.depth;
     if (depth < 0x1000) {
@@ -1556,7 +1557,7 @@ void FieldFx_DrawPointTile(GteShortVector *position, u8 *color, int scale, int a
     tile->r = color[0] * scale / 128;
     tile->g = color[1] * scale / 128;
     tile->b = color[2] * scale / 128;
-    gte_stsxy2(&tile->x);
+    gte_stsxy2(PE1_GP0_WORD(tile->x));
     {
         s32 *out = (s32 *)&depth;
         gte_stszotz(out);
@@ -1660,9 +1661,9 @@ void FieldFx_DrawRotatedQuad(GteShortVector *position, GteRotation *rotation,
     gte_stmac0(&depth);
     if (depth != 0) {
         {
-            s16 *xy0 = &packet->x0;
-            s16 *xy1 = &packet->x1;
-            s16 *xy2 = &packet->x2;
+            u32 *xy0 = PE1_GP0_WORD(packet->x0);
+            u32 *xy1 = PE1_GP0_WORD(packet->x1);
+            u32 *xy2 = PE1_GP0_WORD(packet->x2);
             gte_stsxy3(xy0, xy1, xy2);
         }
         gte_cop2_hazard_slot();
@@ -1686,7 +1687,7 @@ void FieldFx_DrawRotatedQuad(GteShortVector *position, GteRotation *rotation,
             packet->u2 = packet->u3 = u + texture_width - 1;
             packet->v0 = packet->v2 = v;
             packet->v1 = packet->v3 = v + texture_height - 1;
-            gte_stsxy2(&packet->x3);
+            gte_stsxy2(PE1_GP0_WORD(packet->x3));
             link_packet((RenderGpuTag *)D_800B0E38.ordering[g_ActiveDrawSlot] + depth, packet);
         }
     }
@@ -1735,7 +1736,7 @@ void FieldFx_DrawOrbitPoint(int x, int y, void *color, int scale, int mode)
     glow->r >>= 2;
     glow->g >>= 2;
     glow->b >>= 2;
-    gte_stsxy2(&point->x);
+    gte_stsxy2(PE1_GP0_WORD(point->x));
     gte_stszotz(&depth);
     depth -= (u16)g_FieldFxSpriteParams.depth;
     if (depth < 0x1000) {
@@ -1798,7 +1799,7 @@ void FieldFx_DrawGlowLine(GteShortVector *from, GteShortVector *to, u8 *color0,
         out = (s32 *)&depth[0];
         gte_stszotz(out);
     }
-    gte_stsxy2(&line->x0);
+    gte_stsxy2(PE1_GP0_WORD(line->x0));
     float fx0 = 0.0f, fy0 = 0.0f, fw0 = 1.0f;
     int has_p0 = Psyz_GteGetLastPgxpVertex(&fx0, &fy0, &fw0);
     line->tag.length = 4;
@@ -1820,7 +1821,7 @@ void FieldFx_DrawGlowLine(GteShortVector *from, GteShortVector *to, u8 *color0,
         out = (s32 *)&depth[1];
         gte_stszotz(out);
     }
-    gte_stsxy2(&line->x1);
+    gte_stsxy2(PE1_GP0_WORD(line->x1));
     float fx1 = 0.0f, fy1 = 0.0f, fw1 = 1.0f;
     int has_p1 = Psyz_GteGetLastPgxpVertex(&fx1, &fy1, &fw1);
     depth[0] = (int)(depth[0] + depth[1]) / 2 - (u16)g_FieldFxSpriteParams.depth;
@@ -1876,14 +1877,14 @@ void FieldFx_DrawGlowLine(GteShortVector *from, GteShortVector *to, u8 *color0,
                 f_across = (float)(-uy * 8.0);
                 f_acrossY = (float)(ux * 8.0);
             }
-            memcpy(&sxy0, &glow->x0, sizeof(sxy0));
-            memcpy(&sxy1, &glow->x1, sizeof(sxy1));
-            memcpy(&sxy2, &glow->x2, sizeof(sxy2));
-            memcpy(&sxy3, &glow->x3, sizeof(sxy3));
-            Psyz_GteStorePgxpVertex(&glow->x0, sxy0, fx0 - f_along + f_across, fy0 - f_alongY + f_acrossY, fw0);
-            Psyz_GteStorePgxpVertex(&glow->x1, sxy1, fx0 - f_along - f_across, fy0 - f_alongY - f_acrossY, fw0);
-            Psyz_GteStorePgxpVertex(&glow->x2, sxy2, fx1 + f_along + f_across, fy1 + f_alongY + f_acrossY, fw1);
-            Psyz_GteStorePgxpVertex(&glow->x3, sxy3, fx1 + f_along - f_across, fy1 + f_alongY - f_acrossY, fw1);
+            memcpy(&sxy0, PE1_GP0_WORD(glow->x0), sizeof(sxy0));
+            memcpy(&sxy1, PE1_GP0_WORD(glow->x1), sizeof(sxy1));
+            memcpy(&sxy2, PE1_GP0_WORD(glow->x2), sizeof(sxy2));
+            memcpy(&sxy3, PE1_GP0_WORD(glow->x3), sizeof(sxy3));
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(glow->x0), sxy0, fx0 - f_along + f_across, fy0 - f_alongY + f_acrossY, fw0);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(glow->x1), sxy1, fx0 - f_along - f_across, fy0 - f_alongY - f_acrossY, fw0);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(glow->x2), sxy2, fx1 + f_along + f_across, fy1 + f_alongY + f_acrossY, fw1);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(glow->x3), sxy3, fx1 + f_along - f_across, fy1 + f_alongY - f_acrossY, fw1);
         }
         glow->u0 = 0x90;
         glow->u2 = 0x90;
@@ -1945,12 +1946,12 @@ void FieldFx_DrawTexturedRibbon(GteShortVector *points, s16 count, int width, in
     packet = (FieldRibbonPacket *)(D_800B0E38.packets[g_ActiveDrawSlot] + g_DrawPacketOffset);
     g_DrawPacketOffset += count * sizeof(FieldRibbonPacket);
     bias = (u16)g_FieldFxSpriteParams.depth;
-    color0Scaled.bytes.rgb[0] = color0->r * scale / 128;
-    color0Scaled.bytes.rgb[1] = color0->g * scale / 128;
-    color0Scaled.bytes.rgb[2] = color0->b * scale / 128;
-    color1Scaled.bytes.rgb[0] = color1->r * scale / 128;
-    color1Scaled.bytes.rgb[1] = color1->g * scale / 128;
-    color1Scaled.bytes.rgb[2] = color1->b * scale / 128;
+    color0Scaled.bytes.r = color0->r * scale / 128;
+    color0Scaled.bytes.g = color0->g * scale / 128;
+    color0Scaled.bytes.b = color0->b * scale / 128;
+    color1Scaled.bytes.r = color1->r * scale / 128;
+    color1Scaled.bytes.g = color1->g * scale / 128;
+    color1Scaled.bytes.b = color1->b * scale / 128;
     right.x = width / 2;
     previousDepth = 0;
     right.y = right.z = 0;
@@ -1986,16 +1987,18 @@ void FieldFx_DrawTexturedRibbon(GteShortVector *points, s16 count, int width, in
         dy = screen1.y - screen0.y;
         angle = ratan2(dy, dx) + 0x400;
         t = (i << 12) / count;
-        LoadAverageCol(&color0Scaled, &color1Scaled, 0x1000 - t, t, &color);
+        /* Three neighbouring bytes; their order does not matter here. */
+        LoadAverageCol((u8 *)&color0Scaled + PE1_BIG_ENDIAN, (u8 *)&color1Scaled + PE1_BIG_ENDIAN,
+                       0x1000 - t, t, (u8 *)&color + PE1_BIG_ENDIAN);
         if (i == 0) {
             joint = angle;
             angles.z = joint;
             RotMatrix(&angles, &matrix);
             gte_ldv0(&point[0]);
             gte_rt();
-            packet->c0.bytes.rgb[0] = packet->c1.bytes.rgb[0] = color.bytes.rgb[0];
-            packet->c0.bytes.rgb[1] = packet->c1.bytes.rgb[1] = color.bytes.rgb[1];
-            packet->c0.bytes.rgb[2] = packet->c1.bytes.rgb[2] = color.bytes.rgb[2];
+            packet->c0.bytes.r = packet->c1.bytes.r = color.bytes.r;
+            packet->c0.bytes.g = packet->c1.bytes.g = color.bytes.g;
+            packet->c0.bytes.b = packet->c1.bytes.b = color.bytes.b;
             gte_stmac(matrix.t);
             gte_ldrotmatrix(&matrix);
             gte_ldtransmatrix(&matrix);
@@ -2030,9 +2033,9 @@ void FieldFx_DrawTexturedRibbon(GteShortVector *points, s16 count, int width, in
             packet->p1.word = packet[-1].p3.word;
             Psyz_GteCopyPgxpSxy(&packet[-1].p2, &packet->p0, packet->p0.word);
             Psyz_GteCopyPgxpSxy(&packet[-1].p3, &packet->p1, packet->p1.word);
-            packet->c0.bytes.rgb[0] = packet->c1.bytes.rgb[0] = color.bytes.rgb[0];
-            packet->c0.bytes.rgb[1] = packet->c1.bytes.rgb[1] = color.bytes.rgb[1];
-            packet->c0.bytes.rgb[2] = packet->c1.bytes.rgb[2] = color.bytes.rgb[2];
+            packet->c0.bytes.r = packet->c1.bytes.r = color.bytes.r;
+            packet->c0.bytes.g = packet->c1.bytes.g = color.bytes.g;
+            packet->c0.bytes.b = packet->c1.bytes.b = color.bytes.b;
             packet->u0 = packet->u1 = packet[-1].u2;
             packet->v0 = v;
             packet->v1 = v + height;
@@ -2061,9 +2064,9 @@ void FieldFx_DrawTexturedRibbon(GteShortVector *points, s16 count, int width, in
             packet->p1.word = packet[-1].p3.word;
             Psyz_GteCopyPgxpSxy(&packet[-1].p2, &packet->p0, packet->p0.word);
             Psyz_GteCopyPgxpSxy(&packet[-1].p3, &packet->p1, packet->p1.word);
-            packet->c0.bytes.rgb[0] = packet->c1.bytes.rgb[0] = color.bytes.rgb[0];
-            packet->c0.bytes.rgb[1] = packet->c1.bytes.rgb[1] = color.bytes.rgb[1];
-            packet->c0.bytes.rgb[2] = packet->c1.bytes.rgb[2] = color.bytes.rgb[2];
+            packet->c0.bytes.r = packet->c1.bytes.r = color.bytes.r;
+            packet->c0.bytes.g = packet->c1.bytes.g = color.bytes.g;
+            packet->c0.bytes.b = packet->c1.bytes.b = color.bytes.b;
             packet->u0 = packet->u1 = packet[-1].u2;
             packet->v0 = v;
             packet->v1 = v + height;
@@ -2202,6 +2205,7 @@ void FieldFx_DrawPulledSprite(GteShortVector *position, int scale_x, int scale_y
         float fx = 0.0f, fy = 0.0f, fw = 1.0f;
         int has_pgxp;
         gte_stsxy2(&screen);
+        Pe1_SplitScreenXY(&screen);
         has_pgxp = Psyz_GteGetLastPgxpVertex(&fx, &fy, &fw);
         pull *= 2;
         LoadAverageShort12(&screen, &center, 0x1000 - pull, pull, &screen);
@@ -2214,14 +2218,14 @@ void FieldFx_DrawPulledSprite(GteShortVector *position, int scale_x, int scale_y
             float cx = fx * (1.0f - t_pull) + (float)center.x * t_pull;
             float cy = fy * (1.0f - t_pull) + (float)center.y * t_pull;
             u32 sxy0, sxy1, sxy2, sxy3;
-            memcpy(&sxy0, &packet->x0, sizeof(sxy0));
-            memcpy(&sxy1, &packet->x1, sizeof(sxy1));
-            memcpy(&sxy2, &packet->x2, sizeof(sxy2));
-            memcpy(&sxy3, &packet->x3, sizeof(sxy3));
-            Psyz_GteStorePgxpVertex(&packet->x0, sxy0, cx - fw_ext, cy - fh_ext, fw);
-            Psyz_GteStorePgxpVertex(&packet->x1, sxy1, cx + fw_ext, cy - fh_ext, fw);
-            Psyz_GteStorePgxpVertex(&packet->x2, sxy2, cx - fw_ext, cy + fh_ext, fw);
-            Psyz_GteStorePgxpVertex(&packet->x3, sxy3, cx + fw_ext, cy + fh_ext, fw);
+            memcpy(&sxy0, PE1_GP0_WORD(packet->x0), sizeof(sxy0));
+            memcpy(&sxy1, PE1_GP0_WORD(packet->x1), sizeof(sxy1));
+            memcpy(&sxy2, PE1_GP0_WORD(packet->x2), sizeof(sxy2));
+            memcpy(&sxy3, PE1_GP0_WORD(packet->x3), sizeof(sxy3));
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x0), sxy0, cx - fw_ext, cy - fh_ext, fw);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x1), sxy1, cx + fw_ext, cy - fh_ext, fw);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x2), sxy2, cx - fw_ext, cy + fh_ext, fw);
+            Psyz_GteStorePgxpVertex(PE1_GP0_WORD(packet->x3), sxy3, cx + fw_ext, cy + fh_ext, fw);
         }
         link_packet(STRIP_OT(depth), packet);
     }

@@ -15,6 +15,7 @@
  * GeomScrollRecord is host-owned state shared by camera, scripts and effects.
  */
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/game_state.h"
 #include "pe1/gte_types.h"
@@ -30,17 +31,17 @@ PE1_STATIC_ASSERT(sizeof(RenderLightColor) == 3, render_light_color_size);
  * accesses are also used by the slot setup commands. */
 typedef union GeomAnimationPosition {
     u32 packed;
-    struct { u16 groupFraction; s16 frame; } parts;
-    struct { unsigned int group : 8; signed int value : 24; } bits;
+    struct { PE1_LOW_HIGH(u16 groupFraction, s16 frame); } parts;
+    struct { PE1_LOW_HIGH(unsigned int group : 8, signed int value : 24); } bits;
 } GeomAnimationPosition;
 
 PE1_STATIC_ASSERT(sizeof(GeomAnimationPosition) == 4,
                   geom_animation_position_size);
 
-/* Flags occupy the first byte; other paths read or update the full word. */
+/* Flags occupy the low byte; other paths read or update the full word. */
 typedef union GeomPackedFlags {
     u32 packed;
-    struct { u8 flags; u8 reserved[3]; } b;
+    struct { PE1_LOW_HIGH(u8 flags, u8 reserved[3]); } b;
 } GeomPackedFlags;
 
 PE1_STATIC_ASSERT(sizeof(GeomPackedFlags) == 4, geom_packed_flags_size);
@@ -104,15 +105,15 @@ typedef struct GeomEntry {                /* 0x38 */
     u16 prim_count;                       /* +0x26 */
     union {                               /* +0x28  pos-array ptr vs two u16 sizes */
         s32 pos_ptr;
-        struct { u16 size28; u16 size2A; } sz;
+        struct { PE1_LOW_HIGH(u16 size28, u16 size2A); } sz;
     } u28;
     union {                               /* +0x2C  uv-array ptr vs camera bounds X */
         s32 uv_ptr;
-        struct { s16 min_x; s16 max_x; } bx;
+        struct { PE1_LOW_HIGH(s16 min_x, s16 max_x); } bx;
     } u2C;
     union {                               /* +0x30  prim ptr vs camera bounds Y */
         void *prim;
-        struct { s16 min_y; s16 max_y; } by;
+        struct { PE1_LOW_HIGH(s16 min_y, s16 max_y); } by;
     } u30;
     union {                               /* +0x34: second packet-array base */
         struct RenderTexturePagePacket *pagePackets;
@@ -133,11 +134,11 @@ int Render_LoadMeshEntry(GeomEntry *entry, struct RenderTilePacket *buffer, void
  * stored as halfwords, clearing the unused high byte. */
 typedef union GeomScrollFraction {
     u16 word;
-    u8 byte;
+    struct { PE1_LOW_HIGH(u8 byte, u8 reserved); };
 } GeomScrollFraction;
 
 typedef struct GeomScrollEntry {
-    u8 flags, padding[3];
+    PE1_LOW_HIGH(u8 flags, u8 padding[3]);
     u16 modulusX, modulusY;
     s16 baseX, baseY, x, y;
     u8 reserved10[12];

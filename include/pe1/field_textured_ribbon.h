@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_TEXTURED_RIBBON_H
 #define PE1_FIELD_TEXTURED_RIBBON_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/gte_types.h"
 #include "pe1/psyq_gpu.h"
@@ -16,8 +17,7 @@
  * corners; the three-byte array keeps the union in memory (BLKmode), so
  * byte stores stay single `sb`s. */
 typedef struct FieldRibbonBytes {
-    u8 rgb[3];
-    u8 code;
+    PE1_GP0_BYTES(r, g, b, code);
 } FieldRibbonBytes;
 
 typedef union FieldRibbonColor {
@@ -26,7 +26,7 @@ typedef union FieldRibbonColor {
 } FieldRibbonColor;
 
 typedef struct FieldScreenPoint {
-    s16 x, y;
+    PE1_GP0_HALVES(s16, x, y);
 } FieldScreenPoint;
 
 /* A projected corner, copied whole from the previous quad. */
@@ -37,23 +37,19 @@ typedef union FieldRibbonPoint {
 
 /* PSY-Q POLY_GT4. */
 typedef struct FieldRibbonPacket {
-    /* 0x00 */ RenderGpuTag tag;
-    /* 0x04 */ FieldRibbonColor c0;
-    /* 0x08 */ FieldRibbonPoint p0;
-    /* 0x0C */ u8 u0, v0;
-    /* 0x0E */ u16 clut;
-    /* 0x10 */ FieldRibbonColor c1;
-    /* 0x14 */ FieldRibbonPoint p1;
-    /* 0x18 */ u8 u1, v1;
-    /* 0x1A */ u16 tpage;
-    /* 0x1C */ FieldRibbonColor c2;
-    /* 0x20 */ FieldRibbonPoint p2;
-    /* 0x24 */ u8 u2, v2;
-    /* 0x26 */ u16 pad2;
-    /* 0x28 */ FieldRibbonColor c3;
-    /* 0x2C */ FieldRibbonPoint p3;
-    /* 0x30 */ u8 u3, v3;
-    /* 0x32 */ u16 pad3;
+    RenderGpuTag tag;
+    FieldRibbonColor c0;
+    FieldRibbonPoint p0;
+    PE1_GP0_UV(u0, v0, clut);
+    FieldRibbonColor c1;
+    FieldRibbonPoint p1;
+    PE1_GP0_UV(u1, v1, tpage);
+    FieldRibbonColor c2;
+    FieldRibbonPoint p2;
+    PE1_GP0_UV(u2, v2, pad2);
+    FieldRibbonColor c3;
+    FieldRibbonPoint p3;
+    PE1_GP0_UV(u3, v3, pad3);
 } FieldRibbonPacket;
 
 PE1_STATIC_ASSERT(sizeof(FieldRibbonColor) == 4, field_ribbon_color_size);

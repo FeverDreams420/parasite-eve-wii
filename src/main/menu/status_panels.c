@@ -5,6 +5,7 @@
 #include "../../../mods/host/pe_gametext.h"
 #endif
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/aya.h"
 #include "pe1/battle_cmd.h"
 #include "pe1/battle_runtime.h"
@@ -92,7 +93,7 @@ void Menu_SaveBgApplyFadeStep(void) {
     dst = g_GameState.save_background_destination;
 
     for (i = 0; i < (g_MenuSaveBgFadeHeight << 8); i++) {
-        int pixel = *src++;
+        int pixel = Pe1_ReadLe16(src++);
         int color;
 
         if (pixel != 0) {
@@ -109,7 +110,7 @@ void Menu_SaveBgApplyFadeStep(void) {
             g = (bias + (g << 16) - (attenuation * g)) >> 16;
             b = (bias + (b << 16) - (attenuation * b)) >> 16;
             color |= r;
-            *dst = color | (g << 5) | (b << 10);
+            Pe1_WriteLe16(dst, color | (g << 5) | (b << 10));
         } else {
             *dst = 0;
         }

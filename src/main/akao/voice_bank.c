@@ -5,6 +5,7 @@ extern void PeStateAkao_Changed(void);
 #include <psyz/audio.h>
 #include <string.h>
 #include "pe1/akao.h"
+#include "pe1/akao/stream.h"
 #include "pe1/akao/commands.h"
 #include "pe1/akao/globals.h"
 #include "pe1/akao/queue.h"
@@ -68,11 +69,11 @@ unsigned int Akao_ForEachVoiceMasked(AkaoTrack *track, unsigned int mask) {
 
 void Spu_RebaseStreamAddrs(unsigned char *ptr, int value, int count) {
     unsigned char *next = ptr + 4;
-    int delta = value - *(int *)ptr;
+    int delta = value - Pe1_ReadLe32(ptr);
 
     do {
-        *(int *)ptr += delta;
-        *(int *)next += delta;
+        Pe1_WriteLe32(ptr, Pe1_ReadLe32(ptr) + delta);
+        Pe1_WriteLe32(next, Pe1_ReadLe32(next) + delta);
         ptr += 0x40;
         next += 0x40;
         count--;
@@ -113,7 +114,7 @@ void Akao_StepSequencerVoice(void *arg0) {
 #if PE_NATIVE_STATE_CPU_COMPONENTS
     PeStateAkao_Changed();
 #endif
-    tld = *(s32 *)arg0v; /* sequence header word 0: channel mask */
+    tld = Pe1_ReadLe32(arg0v); /* sequence header word 0: channel mask */
     mask = tld & kFFFa;
     tret = Akao_ForEachVoiceMasked(g_AkaoVoiceStateTable2, ((AkaoSequencerState *)p2c8a)->secondary.active_voice_mask);
     tnor = ~tret;
@@ -132,14 +133,14 @@ void Akao_StepSequencerVoice(void *arg0) {
     }
     walk += 4;
         kFFFb = 0xFFFFFF;
-    tw1 = *(s32 *)walk;
+    tw1 = Pe1_ReadLe32(walk);
     walk += 4;
         bit = 1;
     pvoice = g_AkaoVoiceStateTable;
     km102 = -0x102;
         p2c8c = g_AkaoCurTrack;
     p2c8c->pending_voice_mask = tw1 & kFFFb;
-    tw2 = *(s32 *)walk;
+    tw2 = Pe1_ReadLe32(walk);
     walk += 8;
     p2c8c->yield_voice_mask = tw2 & kFFFb;
     kFFF5 = 0xFFFFFF;
@@ -148,7 +149,7 @@ void Akao_StepSequencerVoice(void *arg0) {
     do {
         AkaoTrack *voice = pvoice;
         if (mask & bit) {
-            tlhu = *(u16 *)walk;
+            tlhu = Pe1_ReadLe16(walk);
             walk += 2;
             pvoice->pc = walk + tlhu;
             voice->assigned_voice_index = 0x18;
@@ -620,7 +621,7 @@ void Akao_LoadSamplePairFromIndex(void **out0, void **out1, int sample_id) {
     index &= 0x3FF;
     index <<= 1;
 
-    value = g_AkaoSampleOffsetTable[index];
+    value = Pe1_ReadLe16(&g_AkaoSampleOffsetTable[index]);
     if (value != 0xFFFF) {
         result = g_AkaoSampleDataBase + value;
     } else {
@@ -629,7 +630,7 @@ void Akao_LoadSamplePairFromIndex(void **out0, void **out1, int sample_id) {
     *out0 = result;
 
     index++;
-    value = g_AkaoSampleOffsetTable[index];
+    value = Pe1_ReadLe16(&g_AkaoSampleOffsetTable[index]);
     if (value != 0xFFFF) {
         result = g_AkaoSampleDataBase + value;
     } else {
@@ -2107,9 +2108,9 @@ int Akao_EnqueueStagedCommand(void) {
             break;
         }
         data += 2;
-        result = *data;
+        result = Pe1_ReadLe16(data);
         data += 2;
-        param = *data;
+        param = Pe1_ReadLe16(data);
         data += 4;
         if (D_8009D2C8->timing.bank_id != result) {
             Seq_SetParamWithReset(param);

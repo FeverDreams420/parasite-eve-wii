@@ -1508,7 +1508,7 @@ void SeqOp_SetPitchLFO(AkaoTrack *ptr, u32 unused_mask) {
     }
 
     pc = track->pc;
-    scale = *(AkaoU16 *)&track->pitch_base;
+    scale = (AkaoU16)track->pitch_base;
     track->pc = pc + 1;
     selector = pc[0];
 

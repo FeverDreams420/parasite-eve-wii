@@ -19,9 +19,9 @@ GteMatrix *MulRotMatrix(GteMatrix *right) {
     const GteMatrixWords *b = (const GteMatrixWords *)right;
     GteMatrixWords *c = (GteMatrixWords *)out;
     /* Pack column zero as VXY0 and VZ0. All input columns precede output stores. */
-    xy = b->r11_r12;
-    packed = b->r13_r21;
-    z = b->r31_r32;
+    xy = Pe1_GteReadPair(&b->r11_r12);
+    packed = Pe1_GteReadPair(&b->r13_r21);
+    z = Pe1_GteReadPair(&b->r31_r32);
     xy &= 0xffff;
     mask = 0xffff0000U;
     packed &= mask;
@@ -32,7 +32,7 @@ GteMatrix *MulRotMatrix(GteMatrix *right) {
     gte_mvmva_rotation_v0_sf12();
     /* Start column one while retaining column zero in scalar registers. */
     xy = (u16)right->m[0][1];
-    packed = b->r22_r23;
+    packed = Pe1_GteReadPair(&b->r22_r23);
     z = right->m[2][1];
     packed <<= 16;
     xy |= packed;
@@ -45,8 +45,8 @@ GteMatrix *MulRotMatrix(GteMatrix *right) {
     gte_mvmva_rotation_v0_sf12();
     /* Start column two while retaining column one. */
     xy = (u16)right->m[0][2];
-    packed = b->r22_r23;
-    z = b->r33_pad;
+    packed = Pe1_GteReadPair(&b->r22_r23);
+    z = Pe1_GteReadPair(&b->r33_pad);
     mask = 0xffff0000U;
     packed &= mask;
     xy |= packed;
@@ -60,21 +60,21 @@ GteMatrix *MulRotMatrix(GteMatrix *right) {
     firstX &= 0xffff;
     secondX <<= 16;
     secondX |= firstX;
-    c->r11_r12 = secondX;
+    Pe1_GteWritePair(&c->r11_r12, secondX);
     firstZ &= 0xffff;
     secondZ <<= 16;
     secondZ |= firstZ;
-    c->r31_r32 = secondZ;
+    Pe1_GteWritePair(&c->r31_r32, secondZ);
     gte_mfc2_9(xy);
     gte_mfc2_10(packed);
     xy &= 0xffff;
     firstY <<= 16;
     xy |= firstY;
-    c->r13_r21 = xy;
+    Pe1_GteWritePair(&c->r13_r21, xy);
     secondY &= 0xffff;
     packed <<= 16;
     packed |= secondY;
-    c->r22_r23 = packed;
+    Pe1_GteWritePair(&c->r22_r23, packed);
     gte_swc2_11_16(out);
     ret = out;
     return ret;

@@ -646,7 +646,7 @@ void Battle_DrawATBGauge(void)
 
     packet += g_ActiveDrawSlot;
     sprite = &g_BattleAmmoLabelSprites[g_ActiveDrawSlot].sprite;
-    ammo += *(unsigned short *)&g_ActiveActor->action->attackWord & 0x3ff;
+    ammo += (unsigned short)g_ActiveActor->action->attackWord & 0x3ff;
     sprite->x = g_BattleStatusBarTiles[g_ActiveDrawSlot * 3].x0 + 8;
     sprite->y = y;
     AddPrim(D_800B0E38.ordering[g_ActiveDrawSlot] + 4, (unsigned *)packet);
@@ -657,7 +657,7 @@ void Battle_DrawATBGauge(void)
         } else if (kind == 2) {
             unsigned mode = g_ActiveActor->action->turnWord & 0xc0;
             if (mode == 0xc0) {
-                ammo -= *(unsigned char *)&g_ActiveActor->action->turnWord & 15;
+                ammo -= (unsigned char)g_ActiveActor->action->turnWord & 15;
             } else if (mode == 0x40) {
                 --ammo;
             }

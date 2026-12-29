@@ -2,6 +2,7 @@
 #define PE1_SCENE_ROOM_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/asset_table.h"
 #include "pe1/scene_assets.h"
 
@@ -33,44 +34,38 @@ typedef struct SceneRoomDirectory {
 typedef union SceneRoomPayload {
     u32 offsetAndSlot;
     struct {
-        u8 offset[3];
-        u8 slot;
+        PE1_LOW_HIGH(u8 offset[3], u8 slot);
     } bytes;
 } SceneRoomPayload;
 
 /* Twelve-byte record: the payload word keeps a 24-bit offset and a slot byte. */
 typedef struct SceneRoomRecord {
-    u8 reserved[3];
-    u8 flags;             /* 0x03 */
+    PE1_LOW_HIGH(u8 reserved[3], u8 flags); /* 0x03 */
     SceneRoomPayload source; /* 0x04 */
     union {
         u32 handlerAddress; /* 0x08: PS1 descriptor address, never a host pointer */
         struct {
-            u8 bank;      /* 0x08 */
-            u8 reserved;
+            PE1_LOW_HIGH(u8 bank, u8 reserved); /* 0x08 */
             u16 key;      /* 0x0A */
         } track;
         struct {
-            u8 reserved[3];
-            u8 group;     /* 0x0B */
+            PE1_LOW_HIGH(u8 reserved[3], u8 group); /* 0x0B */
         } row;
     } u;
 } SceneRoomRecord;
 
 /* Eight-byte variant without the trailing word. */
 typedef struct SceneRoomShortRecord {
-    u8 reserved[3];
-    u8 flags;
+    PE1_LOW_HIGH(u8 reserved[3], u8 flags);
     SceneRoomPayload source;
 } SceneRoomShortRecord;
 
 /* Stream selection record: bank number and target channel. */
 typedef struct SceneRoomStreamRecord {
-    u8 reserved[3];
-    u8 flags;     /* 0x03: 0x10 skip, 0x20 stream (else sample bank) */
+    PE1_LOW_HIGH(u8 reserved[3], u8 flags); /* 0x03: 0x10 skip, 0x20 stream (else sample bank) */
     union {
         u16 value; /* 0x04: bank number */
-        u8 low;    /* stream banks are stored back as bytes */
+        struct { PE1_LOW_HIGH(u8 low, u8 high); }; /* stream banks are stored back as bytes */
     } bank;
     u16 channel;  /* 0x06 */
 } SceneRoomStreamRecord;

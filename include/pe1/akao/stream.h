@@ -1,6 +1,11 @@
 #ifndef PE1_AKAO_STREAM_H
 #define PE1_AKAO_STREAM_H
 
+/* Sound files stay in disc byte order in memory: headers and instrument records are read with
+ * Pe1_ReadLe32, sequences and samples are bytes. */
+struct AkaoInstrument;
+void Akao_LoadInstruments(struct AkaoInstrument *target, const void *records, unsigned count);
+
 /* SPU sample transfers and streamed instrument uploads. */
 void Spu_ClearTransferCallback(void);
 void Spu_PrepareTransfer(void);

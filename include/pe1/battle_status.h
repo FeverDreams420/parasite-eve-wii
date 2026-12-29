@@ -1,6 +1,7 @@
 #ifndef PE1_BATTLE_STATUS_H
 #define PE1_BATTLE_STATUS_H
 
+#include "pe1/byte_order.h"
 #include "pe1/battle.h"
 #include "pe1/render_prim.h"
 
@@ -132,8 +133,10 @@ void Battle_DrawStatusPanel(int mode, BattleStatusPanel *panel);
  * pointer to the status panel. */
 typedef struct BattleStatusPointerPrim {
     RenderNativeTag tag;
-    u8 r, g, b, code;
-    s16 x0, y0, x1, y1, x2, y2;
+    PE1_GP0_BYTES(r, g, b, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(s16, x2, y2);
 } BattleStatusPointerPrim;
 
 extern RenderLinePacket g_BattleStatusPointerLines[2][2];

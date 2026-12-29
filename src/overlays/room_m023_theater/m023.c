@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/geom_state.h"
 #include "pe1/gte.h"
@@ -53,7 +54,7 @@ int RoomM023_DriftPulseCallback(int mode, void *data, intptr_t argument) {
                 int fade;
                 u16 clut;
 
-                *(int *)&color = 0x808080;
+                *(int *)&color = PE1_COLOR_WORD(0x808080);
                 origin.x = state->x;
                 origin.y = state->y;
                 origin.z = state->z;

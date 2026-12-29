@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pe1/akao.h"
+#include "pe1/archive_order.h"
 #include "pe1/asset_tim.h"
 #include "pe1/boot_disc_check.h"
 #include "pe1/boot_services.h"
@@ -121,6 +122,8 @@ int Scene_LoadSceneData(void) {
             assets[PE_ASSET_RESIDENT_TABLES].sectors) < 0) return -1;
     while ((status = CdRom_PollReady()) > 0) {}
     if (status < 0) return -2;
+    if (!ResidentPack_ToNative(&g_ResidentDataPack,
+            (size_t)assets[PE_ASSET_RESIDENT_TABLES].sectors * PE_IMAGE_SECTOR_SIZE)) return -11;
     if (!Resident_LoadGameplayTables((size_t)assets[PE_ASSET_RESIDENT_TABLES].sectors * PE_IMAGE_SECTOR_SIZE)) return -11;
 
     if (CdRom_ReadSectorsFromLba(assets[PE_ASSET_RESOURCE_TABLES].lba, state->scene_load_scratch,
@@ -129,6 +132,7 @@ int Scene_LoadSceneData(void) {
     while ((status = CdRom_PollReady()) > 0) {}
     if (status < 0) return -4;
     memcpy(g_StartupResourceBlob, state->scene_load_scratch, sizeof(g_StartupResourceBlob));
+    if (!SceneArchive_ToNative(g_StartupResourceBlob, sizeof(g_StartupResourceBlob))) return -10;
     state->startup_resource_blob = g_StartupResourceBlob;
     state->startup_resource_tables[0] = Asset_FindTable08ByU32Key(g_StartupResourceBlob, 0x57D40D84);
     state->startup_resource_tables[1] = Asset_FindTable08ByU32Key(g_StartupResourceBlob, 0x57D41D84);
@@ -143,6 +147,8 @@ int Scene_LoadSceneData(void) {
             assets[PE_ASSET_BANK_WORK].sectors) < 0) return -7;
     while ((status = CdRom_PollReady()) > 0) {}
     if (status < 0) return -8;
+    if (!SceneArchive_ToNative(state->scene_load_scratch,
+            (size_t)assets[PE_ASSET_BANK_WORK].sectors * PE_IMAGE_SECTOR_SIZE)) return -10;
     memcpy(state->bank_work_far_end, state->scene_load_scratch, 0x1400);
     return 0;
 }
@@ -192,6 +198,8 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!SceneArchive_ToNative(state->shared_buffers.bg_texture_blob,
+                               (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     done = 0;
     if (!PeImage_FindAsset(PE_ASSET_FIELD_TIM, &extent)) return -1;
     for (;;) {
@@ -222,6 +230,7 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!TimImage_ToNative(state->bg_tim, (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     done = 0;
     if (!PeImage_FindAsset(PE_ASSET_HUD_TIM, &extent)) return -1;
     for (;;) {
@@ -246,6 +255,7 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!TimImage_ToNative(state->hud_tim, (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     done = 0;
     if (!PeImage_FindAsset(PE_ASSET_FIELD_MODELS, &extent)) return -1;
     for (;;) {
@@ -267,6 +277,8 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!SceneArchive_ToNative(state->bank_asset_source,
+                               (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     done = 0;
     if (!PeImage_FindAsset(PE_ASSET_OBJECT_TIMS, &extent)) return -1;
     for (;;) {
@@ -292,6 +304,8 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!SceneArchive_ToNative(state->object_texture_blob,
+                               (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     done = 0;
     if (!PeImage_FindAsset(PE_ASSET_FIELD_EXTRA_TIMS, &extent) || !state->scene_load_scratch ||
         extent.sectors > 0x20000 / PE_IMAGE_SECTOR_SIZE) return -1;
@@ -313,6 +327,8 @@ int Scene_LoadFieldBg(void)
             break;
     }
 
+    if (!SceneArchive_ToNative(state->scene_load_scratch,
+                               (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE)) return -1;
     {
         unsigned int i;
 
@@ -1085,6 +1101,9 @@ int Scene_LoadRoom(unsigned int roomId)
 
     loaded = 0;
     {
+        if (!SceneArchive_ToNative(state->scene_load_scratch,
+                                   (size_t)extents.scratch.sectors * PE_IMAGE_SECTOR_SIZE)) return -3;
+        if (extents.textures.sectors > BOOT_TEXTURE_WORKSPACE_BYTES / 2048) return -1;
         if ((ready = CdRom_ReadSectorsFromLba(extents.textures.lba,
                                         state->texture_load_scratch, extents.textures.sectors)) == -1) return -1;
         for (ready = 1; ready != 0; ready = CdRom_PollReady()) {
@@ -1105,6 +1124,8 @@ int Scene_LoadRoom(unsigned int roomId)
 
     loaded = 0;
     {
+        if (!SceneArchive_ToNative(state->texture_load_scratch,
+                                   (size_t)extents.textures.sectors * PE_IMAGE_SECTOR_SIZE)) return -3;
         /* A disc read hook may have given the room other data, with its own size, meanwhile. */
         if (!PeImage_FindRoom(map, &extents)) return -1;
         if ((ready = CdRom_ReadSectorsFromLba(extents.room.lba,
@@ -1127,6 +1148,10 @@ int Scene_LoadRoom(unsigned int roomId)
 
     /* Room code is linked statically on the host; no PS1 cache flush. */
     room = state->loaded_scene_assets;
+    if (!SceneRoom_ToNative(room, (size_t)extents.room.sectors * PE_IMAGE_SECTOR_SIZE)) {
+        fprintf(stderr, "Scene_LoadRoom: invalid archive for M%03d\n", map + 1);
+        return -3;
+    }
     directory = SceneAsset_ResolveOffset(room, room->header.directoryOffset);
 
     /* Validate all native bindings before mutating the scene banks. */
@@ -1387,6 +1412,7 @@ s32 Scene_StreamTexturePage(void)
      * their relative lengths. Invalid input must not commit the cache. */
     size_t bytes=(size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE,at=8;
     TimFile *tim=(TimFile *)state->scene_load_scratch;
+    if(!TimImage_ToNative(tim,bytes))return -4;
     if(tim->magic!=16 || (tim->flags&~11) || (tim->flags&7)>3)return -4;
     for(unsigned block=0;block<((tim->flags&8)?2u:1u);++block){
         u32 length;RECT rect;
@@ -1470,6 +1496,7 @@ retry:
                 return 1;
             state->flags |= 0x40000;
         }
+        if (!SceneArchive_ToNative(state->scene_load_scratch, SCENE_SCRATCH_BYTES)) return -1;
         state->entity_texture_phase = 3;
         break;
     case 3:
@@ -1514,6 +1541,7 @@ retry:
         i = result != 0;
         if (i)
             return 1;
+        if (!SceneArchive_ToNative(state->voice_bank_base_1400, BOOT_PLAYER_BANK_BYTES)) return -1;
         state->entity_texture_phase = 6;
         break;
     case 6:
@@ -1763,6 +1791,7 @@ retry:
                 Scene_UpdateBgDraw();
             return 1;
         }
+        if (!SceneArchive_ToNative(state->scene_load_scratch, SCENE_SCRATCH_BYTES)) return -1;
         state->scene_init_subphase = 3;
         break;
     case 3:
@@ -1805,6 +1834,7 @@ retry:
                 Scene_UpdateBgDraw();
             return 1;
         }
+        if (!SceneArchive_ToNative(state->entity_texture_blob, BOOT_ENTITY_BANK_BYTES)) return -1;
         state->scene_init_subphase = 6;
         break;
     case 6:

@@ -1,6 +1,7 @@
 #ifndef FX_COMMON_MODEL_H
 #define FX_COMMON_MODEL_H
 
+#include "pe1/byte_order.h"
 #include "fx_common_motion.h"
 #include "fx_common_render.h"
 
@@ -16,7 +17,7 @@ union FxCommonPolyModel {
  * texture words are stored as the packet expects them (uv + clut/tpage), the
  * quads keeping uv2 and uv3 as halves of one word. */
 typedef struct FxCommonPacketRgb {
-    u8 r, g, b, code;
+    PE1_GP0_BYTES(r, g, b, code);
 } FxCommonPacketRgb;
 
 typedef union FxCommonModelColor {
@@ -27,8 +28,7 @@ typedef union FxCommonModelColor {
 typedef union FxCommonModelUvPair {
     u32 word;
     struct {
-        u16 uv2;
-        u16 uv3;
+        PE1_GP0_HALVES(u16, uv2, uv3);
     } halves;
 } FxCommonModelUvPair;
 
@@ -88,8 +88,7 @@ typedef struct FxCommonModelGt4 {
  * copied whole from the model, in the PSY-Q style of storing a long over the
  * byte fields. */
 typedef struct FxCommonPacketUv {
-    u8 u, v;
-    u16 page;
+    PE1_GP0_UV(u, v, page);
 } FxCommonPacketUv;
 
 typedef struct FxCommonModelF3Packet {
@@ -147,8 +146,7 @@ typedef struct FxCommonModelFt4Packet {
     u32 xy2;
     FxCommonPacketUv uv2;
     u32 xy3;
-    u8 u3, v3;
-    u16 pad;
+    PE1_GP0_UV(u3, v3, pad);
 } FxCommonModelFt4Packet;
 
 typedef struct FxCommonModelGt3Packet {
@@ -177,8 +175,7 @@ typedef struct FxCommonModelGt4Packet {
     FxCommonPacketUv uv2;
     FxCommonPacketRgb rgb3;
     u32 xy3;
-    u8 u3, v3;
-    u16 pad;
+    PE1_GP0_UV(u3, v3, pad);
 } FxCommonModelGt4Packet;
 
 extern FxCommonRenderScratchpad g_FxCommonRenderWorkspace;

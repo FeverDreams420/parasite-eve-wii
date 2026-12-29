@@ -257,7 +257,7 @@ int Entity_FindByTypeId(int **arg0) {
 
     type = *arg0[0];
     if (type == 0) {
-        *arg0[3] = Battle_GetContextField(*(u8 *)arg0[2]);
+        *arg0[3] = Battle_GetContextField((u8)*arg0[2]);
     } else {
         obj = g_FieldActorListHead;
         cmpType = type;
@@ -278,7 +278,7 @@ int Entity_FindByTypeId(int **arg0) {
         if (obj == 0) {
             return 1;
         }
-        *arg0[3] = Battle_GetEnemyContextField(obj, *(u8 *)arg0[2]);
+        *arg0[3] = Battle_GetEnemyContextField(obj, (u8)*arg0[2]);
     }
     return 1;
 }
@@ -302,7 +302,7 @@ int Entity_SetFieldByTypeId(int **arg0) {
 
     type = *arg0[0];
     if (type == 0) {
-        Battle_SetContextField(*(u8 *)arg0[2], *arg0[3]);
+        Battle_SetContextField((u8)*arg0[2], *arg0[3]);
     } else {
         obj = g_FieldActorListHead;
         cmpType = type;
@@ -321,7 +321,7 @@ int Entity_SetFieldByTypeId(int **arg0) {
             }
         } while (obj != 0);
         if (obj != 0) {
-            Entity_WriteFieldByCmd(obj, *(u8 *)arg0[2], *arg0[3]);
+            Entity_WriteFieldByCmd(obj, (u8)*arg0[2], *arg0[3]);
         }
     }
     return 1;
@@ -460,7 +460,7 @@ int Entity_AdvanceNodeById(int **arg0) {
 int Script_RunEntityCommand(int **arg0) {
     int result;
 
-    result = (signed char)Entity_TriggerAnimEvent((BattleEntity *)g_CurrentEntity, *(unsigned char *)arg0[0]);
+    result = (signed char)Entity_TriggerAnimEvent((BattleEntity *)g_CurrentEntity, (unsigned char)*arg0[0]);
     *arg0[1] = result;
     if (*arg0[1] != 0) {
         return 1;
@@ -915,7 +915,7 @@ int Entity_CopyAttachmentData(int **arg0)
         }
     }
     src = &selected->render_object;
-    Render_SetObjectAnim(&g_CurrentEntity->render_object, src, *(short *)args[2]);
+    Render_SetObjectAnim(&g_CurrentEntity->render_object, src, (short)*args[2]);
     g_CurrentEntity->parent = selected;
     return 1;
 }
@@ -1161,7 +1161,7 @@ int Entity_PolarToPosition2(int **arg0)
 
 
 int Script_SetBattleEntryCoords(int **arg0) {
-    Battle_SetEntryCoords((ScriptAnimObj *)g_CurrentEntity, *(unsigned char *)arg0[0], *arg0[1], *arg0[2]);
+    Battle_SetEntryCoords((ScriptAnimObj *)g_CurrentEntity, (unsigned char)*arg0[0], *arg0[1], *arg0[2]);
     return 1;
 }
 
@@ -1599,9 +1599,9 @@ int Entity_CallAction(int **arg0)
             (waypoint.x != **xSlot || waypoint.z != *args[1]) &&
             (!waypoint.require_original_inside ||
              Geo_PointInPoly(**xSlot, *args[1], (const PolygonVertex *)(base + polygonOffset),
-                             *(u16 *)args[2])) &&
+                             (u16)*args[2])) &&
             Geo_PointInPoly(waypoint.x, waypoint.z, (const PolygonVertex *)(base + polygonOffset),
-                            *(u16 *)args[2])) {
+                            (u16)*args[2])) {
             **xSlot = waypoint.x;
             *args[1] = waypoint.z;
             unsigned word = (unsigned)(((uintptr_t)waypoint.next_instruction - (uintptr_t)base) / 2);
@@ -1610,7 +1610,7 @@ int Entity_CallAction(int **arg0)
         }
     }
 #endif
-    *args[4] = Geo_PointInPoly(**xSlot, *args[1], (const PolygonVertex *) (base + polygonOffset), *(u16 *)args[2]);
+    *args[4] = Geo_PointInPoly(**xSlot, *args[1], (const PolygonVertex *) (base + polygonOffset), (u16)*args[2]);
     return 1;
 }
 

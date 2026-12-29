@@ -27,10 +27,15 @@ enum {
     BOOT_PLAYER_BANK_OFFSET = 0x6000,
     BOOT_PLAYER_BANK_BYTES = 0x20000 - BOOT_PLAYER_BANK_OFFSET,
     BOOT_ENTITY_BANK_BYTES = 0x10000,
+#ifdef __wii__
+    /* As much as the whole of PS1 main memory, so any retail room fits. */
+    BOOT_TEXTURE_WORKSPACE_BYTES = 0x200000,
+#else
     BOOT_TEXTURE_WORKSPACE_BYTES = 0x800000,
+#endif
     /* The original backdrop arena precedes the OT. Native model packets
      * carry wider links; keep their two buffers out of the ordering table. */
-    BOOT_SCENE_OBJECT_WORK_BYTES = 0x1C98 * (sizeof(uintptr_t) / sizeof(u32))
+    BOOT_SCENE_OBJECT_WORK_BYTES = 0x1C98 * 2 /* links are two words on 32-bit hosts too */
 };
 extern u8 g_EntityBankStorage[BOOT_ENTITY_BANK_BYTES];
 extern u8 D_8010BD00[BOOT_TEXTURE_WORKSPACE_BYTES];

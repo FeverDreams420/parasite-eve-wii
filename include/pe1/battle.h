@@ -1,6 +1,7 @@
 #ifndef PE1_BATTLE_H
 #define PE1_BATTLE_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/battle_ailment.h"
 #include "pe1/field_actor.h"
@@ -9,17 +10,19 @@
 typedef union BattleResultFlags {
     u32 flags;
     struct {
-        unsigned int messageId : 8;
-        unsigned int infoPanel : 2;
-        unsigned int scanPairC0 : 2;
-        unsigned int scanPair3 : 1;
-        unsigned int scanPairC : 1;
-        unsigned int scanPair30 : 1;
-        unsigned int scanPairC000 : 1;
-        unsigned int scanPair30000 : 1;
-        unsigned int scanPair3000 : 1;
-        unsigned int scanPairC00 : 1;
-        unsigned int reserved19 : 13;
+        PE1_BITS(
+            unsigned int messageId : 8,
+            unsigned int infoPanel : 2,
+            unsigned int scanPairC0 : 2,
+            unsigned int scanPair3 : 1,
+            unsigned int scanPairC : 1,
+            unsigned int scanPair30 : 1,
+            unsigned int scanPairC000 : 1,
+            unsigned int scanPair30000 : 1,
+            unsigned int scanPair3000 : 1,
+            unsigned int scanPairC00 : 1,
+            unsigned int reserved19 : 13
+        );
     } bits;
 } BattleResultFlags;
 
@@ -94,10 +97,12 @@ PE1_STATIC_ASSERT(sizeof(BattleGameStateWindow) == 16, battle_game_state_window_
 typedef union BattleParameterWord {
     u32 raw;
     struct {
-        unsigned int first : 10;
-        unsigned int second : 10;
-        unsigned int third : 8;
-        unsigned int reserved : 4;
+        PE1_BITS(
+            unsigned int first : 10,
+            unsigned int second : 10,
+            unsigned int third : 8,
+            unsigned int reserved : 4
+        );
     } fields;
 } BattleParameterWord;
 
@@ -130,20 +135,20 @@ typedef struct EnemyActionEffect {
 typedef union EntityAnimEventFlags {
     u32 raw;
     struct {
-        u32 reservedLow : 21;
-        u32 selectedRecord : 3;
-        u32 reservedHigh : 6;
-        u32 bit30 : 1;
-        u32 bit31 : 1;
+        PE1_BITS(
+            u32 reservedLow : 21,
+            u32 selectedRecord : 3,
+            u32 reservedHigh : 6,
+            u32 bit30 : 1,
+            u32 bit31 : 1
+        );
     } bits;
 } EntityAnimEventFlags;
 
 typedef struct EntityAnimEventCore {
 /* 0x00 */ EntityAnimEventFlags flags;
-/* 0x04 */ u8 rank;
-/* 0x05 */ s8 kind;
-/* 0x06 */ u8 baseMode;
-/* 0x07 */ u8 reserved07;
+/* 0x04 */ PE1_LOW_HIGH(u8 rank, s8 kind);           /* CombatantIdentity */
+/* 0x06 */ PE1_LOW_HIGH(u8 baseMode, u8 reserved07);
 /* 0x08 */ u8 reserved08[0x10];
 /* 0x18 */ EnemyActionEffect *active;
 /* 0x1C */ EnemyActionEffect records[6];
@@ -192,13 +197,12 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(BattleStatusPanel, style) == 7,
 typedef union CombatantIdentity {
     s16 fieldId04;
     struct {
-        u8 rank;
-        s8 kind;
+        PE1_LOW_HIGH(u8 rank, s8 kind);
     } bytes;
 } CombatantIdentity;
 
 PE1_STATIC_ASSERT(sizeof(CombatantIdentity) == 2, combatant_identity_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(CombatantIdentity, bytes.kind) == 1,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(CombatantIdentity, bytes.kind) == !PE1_BIG_ENDIAN,
                   combatant_identity_kind_offset);
 
 /* ----------------------------------------------------------------------------
@@ -305,7 +309,7 @@ typedef struct EnemyCombatant {
 /* 0x04 */ CombatantIdentity field04;
 /* 0x06 */ union {
                s16 field06;
-               struct { u8 low; u8 entityId; } bytes;
+               struct { PE1_LOW_HIGH(u8 low, u8 entityId); } bytes;
            } lowAndEntityId;
 /* 0x08 */ s32 slotBit; /* 1 << allocated enemy slot */
 /* 0x0C */ union {
@@ -388,11 +392,13 @@ typedef struct EnemyCombatant {
 
 /* Bit layout of EnemyCombatant.coreFlags as hit resolution writes it. */
 typedef struct EnemyCoreFlagBits {
-    u32 low : 13;
-    u32 hitState : 2;  /* 0x6000 */
-    u32 reaction : 3;  /* 0x38000: evasion reaction of the last hit */
-    u32 category : 2;  /* 0xC0000: weapon category of the last hit */
-    u32 high : 12;     /* >> 21: contact facing group */
+    PE1_BITS(
+        u32 low : 13,
+        u32 hitState : 2,  /* 0x6000 */
+        u32 reaction : 3,  /* 0x38000: evasion reaction of the last hit */
+        u32 category : 2,  /* 0xC0000: weapon category of the last hit */
+        u32 high : 12     /* >> 21: contact facing group */
+    );
 } EnemyCoreFlagBits;
 
 /* ----------------------------------------------------------------------------
@@ -405,7 +411,7 @@ typedef struct BattleAction {
 /* 0x04 */ u16  field04;
 /* 0x06 */ union {
                s16 actionId;   /* 5=, 6=fire-weapon, 8=item/special */
-               struct { u8 actionIdByte; u8 field07; } bytes;
+               struct { PE1_LOW_HIGH(u8 actionIdByte, u8 field07); } bytes;
            } actionCode;
 /* 0x08 */ s32  hitTrigger;    /* anim-row byte matched against the hit timer */
 /* 0x0C */ u32  attackWord;    /* &0x3FF = shot/hit countdown (consumed per hit), >>0x14&3 = weapon category (Battle_DrawATBGauge.c:55; battle/attack.c:51) */
@@ -418,45 +424,51 @@ typedef struct BattleAction {
  * copies the menu's action record into the actor field by field, so the
  * copies read and write these words through bitfield views. */
 typedef struct BattleAttackBits {
-    u32 count : 10;    /* shots/hits left, consumed per hit */
-    u32 power : 10;
-    u32 category : 2;  /* weapon category */
-    u32 reserved : 10;
+    PE1_BITS(
+        u32 count : 10,    /* shots/hits left, consumed per hit */
+        u32 power : 10,
+        u32 category : 2,  /* weapon category */
+        u32 reserved : 10
+    );
 } BattleAttackBits;
 
 typedef struct BattleTurnBits {
-    u32 actions : 4;   /* remaining actions */
-    u32 slot : 2;      /* active turn slot */
-    u32 mode : 2;      /* target mode */
-    u32 element8 : 1;  /* 0x100..0x1000: attack elements */
-    u32 element9 : 1;
-    u32 element10 : 1;
-    u32 element11 : 1;
-    u32 element12 : 1;
-    u32 hitState : 2;
-    u32 flag15 : 1;
-    u32 flag16 : 1;
-    u32 flag17 : 1;
-    u32 reserved : 14;
+    PE1_BITS(
+        u32 actions : 4,   /* remaining actions */
+        u32 slot : 2,      /* active turn slot */
+        u32 mode : 2,      /* target mode */
+        u32 element8 : 1,  /* 0x100..0x1000: attack elements */
+        u32 element9 : 1,
+        u32 element10 : 1,
+        u32 element11 : 1,
+        u32 element12 : 1,
+        u32 hitState : 2,
+        u32 flag15 : 1,
+        u32 flag16 : 1,
+        u32 flag17 : 1,
+        u32 reserved : 14
+    );
 } BattleTurnBits;
 
 typedef struct BattleEffectBits {
-    u32 resistPoison : 1;
-    u32 resistConfusion : 1;
-    u32 resistDarkness : 1;
-    u32 resistStiffness : 1;
-    u32 resistSteal : 1;
-    u32 armorMode : 4; /* one bit per armor mod 8..10 */
-    u32 mod14 : 1;     /* bits 9..13 and 16..17: armor mod flags */
-    u32 mod16 : 1;
-    u32 mod11 : 1;
-    u32 mod17 : 1;
-    u32 mod12 : 1;
-    u32 autoMedicine : 1;
-    u32 autoCure : 1;
-    u32 mod13 : 1;
-    u32 mod15 : 1;
-    u32 reserved : 14;
+    PE1_BITS(
+        u32 resistPoison : 1,
+        u32 resistConfusion : 1,
+        u32 resistDarkness : 1,
+        u32 resistStiffness : 1,
+        u32 resistSteal : 1,
+        u32 armorMode : 4, /* one bit per armor mod 8..10 */
+        u32 mod14 : 1,     /* bits 9..13 and 16..17: armor mod flags */
+        u32 mod16 : 1,
+        u32 mod11 : 1,
+        u32 mod17 : 1,
+        u32 mod12 : 1,
+        u32 autoMedicine : 1,
+        u32 autoCure : 1,
+        u32 mod13 : 1,
+        u32 mod15 : 1,
+        u32 reserved : 14
+    );
 } BattleEffectBits;
 
 PE1_STATIC_ASSERT(sizeof(BattleAttackBits) == 4, battle_attack_bits_size);
@@ -484,7 +496,7 @@ typedef struct BattleEntity {
 /* 0x014 */ s32  animFrame;      /* current animation frame, 16.16 fixed point */
 /* 0x018 */ union {
                s32 fixed; /* previous animation frame, 16.16 fixed point */
-               struct { u16 fraction; u16 integer; } parts;
+               struct { PE1_LOW_HIGH(u16 fraction, u16 integer); } parts;
            } animPrev;
 /* 0x01C */ s32  animStep;       /* signed per-update 16.16 animation increment */
 /* 0x020 */ s32  moveFactor;

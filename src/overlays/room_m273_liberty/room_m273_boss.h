@@ -1,6 +1,7 @@
 #ifndef ROOM_M273_BOSS_H
 #define ROOM_M273_BOSS_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/asset_find.h"
 #include "pe1/field_actor.h"
@@ -35,8 +36,7 @@ typedef struct RoomM273BossActor {
 typedef union RoomM273Fixed {
     s32 value;
     struct {
-        signed int fraction : 16;
-        signed int integer : 16;
+        PE1_LOW_HIGH(signed int fraction : 16, signed int integer : 16);
     } parts;
 } RoomM273Fixed;
 

@@ -88,3 +88,6 @@ test_regex*.py
 /harness/fixtures/cards/
 /harness/fixtures/scenarios/
 /build-harness/
+
+# Wii build
+/build-wii/

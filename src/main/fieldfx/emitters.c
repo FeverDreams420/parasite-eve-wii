@@ -1,4 +1,5 @@
 #ifdef PE_PS5_GPU_NATIVE
+#include "pe1/byte_order.h"
 #include "pe1/particle_augment.h"
 #endif
 #include "common.h"
@@ -154,6 +155,7 @@ void FieldFx_DrawDiamondOutline(GteShortVector *position, int x, int y, int angl
     g = color->g * intensity / 128;
     b = color->b * intensity / 128;
     gte_stsxy2(&center);
+    Pe1_SplitScreenXY(&center);
     center.x += x;
     center.y += y;
     dx = rcos(angle) * radius / 4096;
@@ -778,7 +780,7 @@ int FieldFx_ConvergingSprite(int mode, void *data, intptr_t argument)
             scale = rsin((g_FieldFxCurrentAge << 11) / 12);
             weight = scale / 32;
             /* The target writes all four packed color bytes in one word. */
-            *(unsigned *)&color = (unsigned)weight | ((unsigned)weight << 8) | ((rand() & 15) << 16);
+            *(unsigned *)&color = PE1_COLOR_WORD((unsigned)weight | ((unsigned)weight << 8) | ((rand() & 15) << 16));
             if (state->timer >= 12) {
                 state->bursts++;
                 if (state->bursts < 4) {
@@ -892,7 +894,7 @@ int FieldFx_SettlingSprite(int mode, void *data, intptr_t argument)
             position.y = state->position.y;
             position.z = state->position.z;
             blend = rcos((state->timer << 10) / 12) / 32;
-            *(u32 *)&color = blend | (blend << 8);
+            *(u32 *)&color = PE1_COLOR_WORD(blend | (blend << 8));
             state->position.x += (rand() & 7) - 3;
             state->position.y += (rand() & 7) - 3;
             state->position.z += (rand() & 7) - 3;
@@ -999,11 +1001,11 @@ int FieldFx_FlashBurst(int mode, void *data, intptr_t argument)
         break;
     case 2:
         if (g_FieldFxCurrentAge == 0) {
-            *(u32 *)&color = 0xA0A0A0;
+            *(u32 *)&color = PE1_COLOR_WORD(0xA0A0A0);
             FieldFx_DrawScreenTint(&color.r, 0x50, 2, 8);
         }
         if (g_FieldFxCurrentAge >= 1 && g_FieldFxCurrentAge < 6) {
-            *(u32 *)&color = 0xA0FFFF;
+            *(u32 *)&color = PE1_COLOR_WORD(0xA0FFFF);
             FieldFx_DrawScreenTint(&color.r, 0x80 - (g_FieldFxCurrentAge - 1) * 32, 1, 8);
         }
         if (g_FieldFxCurrentAge < 17) {
@@ -1063,7 +1065,7 @@ int FieldFx_FlashBurst(int mode, void *data, intptr_t argument)
                               &color, 0, 0x40, 1);
             }
             intensity = rcos((g_FieldFxCurrentAge << 10) / 24) / 32;
-            *(u32 *)&color = 0xC8B4B4;
+            *(u32 *)&color = PE1_COLOR_WORD(0xC8B4B4);
             g_FieldFxSpriteParams.parameter00 = 0x20;
             g_FieldFxSpriteParams.parameter02 = 2;
             g_FieldFxSpriteParams.extent_x = 0x20;

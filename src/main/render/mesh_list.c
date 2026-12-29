@@ -2,6 +2,7 @@
  * background scroll/parallax step and the room shadow and primitive colour
  * draws (G0833/G0835). */
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/game_state.h"
 #include "pe1/geom_state.h"
@@ -333,7 +334,7 @@ int Render_DrawSpriteEntry(GeomEntry *input)
     entry = input;
     sprite = entry->u30.prim;
     count = entry->prim_count;
-    for(int pair=0;pair<count;++pair)Psyz_GpuEnsureInterpolationBackgroundPair(&sprite[pair].r,&sprite[count+pair].r);
+    for(int pair=0;pair<count;++pair)Psyz_GpuEnsureInterpolationBackgroundPair(PE1_GP0_FIELD(u8, sprite[pair].r),PE1_GP0_FIELD(u8, sprite[count+pair].r));
     ordering.pointer = D_800B0E38.ordering[active];
     if (active != 0) {
         sprite += count;
@@ -434,7 +435,7 @@ int Render_DrawSpriteEntry(GeomEntry *input)
                             }
                         }
                         if ((u16)(draw_y + 15) < 0xEF) {
-                            s32 tile_u = texture_base + (*(u16 *)position_cursor & 0xFFF);
+                            s32 tile_u = texture_base + (*position_cursor & 0xFFF);
                             if (((tile_u - 8) & 0xFFFFU) < 0xFF1) {
                                 u32 sprite_tag;
                                 s32 ot_index = tile_u;
@@ -481,7 +482,7 @@ int Render_DrawSpriteEntry(GeomEntry *input)
                     y = scroll_y + ((word >> 12) & 0x3FF);
                     draw_y = y;
                     if ((u16)(y + 15 + edge) < 0xEF + 2 * edge) {
-                        tile_u = texture_base + (*(u16 *)position_cursor & 0xFFF);
+                        tile_u = texture_base + (*position_cursor & 0xFFF);
                         if (((tile_u - 8) & 0xFFFFU) < 0xFF1) {
                             u32 sprite_tag;
                             s32 ot_index = tile_u;

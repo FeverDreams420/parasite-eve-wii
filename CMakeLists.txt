@@ -21,11 +21,16 @@ project(parasite-eve-pc VERSION 0.18.1 LANGUAGES C)
 if(PE_PS5_GAME)
     include(cmake/ps5/game.cmake)
 endif()
+if(NINTENDO_WII)
+    include(cmake/wii/game.cmake)
+endif()
 option(PE_MACOS_BUNDLE "Package the macOS application bundle" OFF)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
+if(NOT NINTENDO_WII)      # newlib hides its POSIX file calls in strict C11
+    set(CMAKE_C_EXTENSIONS OFF)
+endif()
 if(ANDROID)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
@@ -71,6 +76,10 @@ endif()
 # The original actor/task workspaces are shared by distinct layout views.
 # Preserve those accesses instead of assuming different struct tags cannot alias.
 # Set this after configuring PsyZ: its SDK/SDL targets retain their own options.
+# On the Wii a write past a local buffer stops with the function in log.txt, see wii_os.c.
+if(NINTENDO_WII)
+    add_compile_options(-fstack-protector-strong)
+endif()
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     add_compile_options("$<$<COMPILE_LANGUAGE:C>:-Werror=pointer-to-int-cast>"
         "$<$<COMPILE_LANGUAGE:C>:-Werror=int-to-pointer-cast>")
@@ -124,7 +133,7 @@ target_link_libraries(parasite-eve-original-disc PRIVATE psyz)
 
 # Desktop keeps the original download implementation and dependencies by default.
 set(pe_desktop_download_default ON)
-if(PE_PS5_GAME)
+if(PE_PS5_GAME OR NINTENDO_WII)
     set(pe_desktop_download_default OFF)
 endif()
 option(PE_DESKTOP_MOD_DOWNLOADS "Build desktop HD pack download services" ${pe_desktop_download_default})
@@ -132,6 +141,7 @@ if(PE_PS5_GAME AND PE_DESKTOP_MOD_DOWNLOADS)
     message(FATAL_ERROR "Desktop HD downloads are unsupported on PS5")
 endif()
 add_library(pe_download_deps INTERFACE)
+if(NOT NINTENDO_WII)       # no screenshots, mods or downloads on the Wii
 # cJSON and miniz are built in every configuration: screenshots (PNG, JSON metadata) and Wardrobe
 # packs use them. Only libcurl, for HD pack downloads and webhook uploads, follows the option.
 include(FetchContent)
@@ -152,6 +162,7 @@ if(NOT WIN32)
     target_compile_definitions(pe_download_zip PRIVATE _POSIX_C_SOURCE=200809L)
 endif()
 target_link_libraries(pe_download_deps INTERFACE pe_download_json pe_download_zip)
+endif()
 if(PE_DESKTOP_MOD_DOWNLOADS)
     target_compile_definitions(pe_download_deps INTERFACE PE_DESKTOP_MOD_DOWNLOADS=1)
 # Desktop mod downloads use native TLS through libcurl.
@@ -227,6 +238,9 @@ if(ANDROID)
     add_library(parasite-eve-pc SHARED src/main/boot/main.c src/main/boot/crash_report.c src/main/boot/crash_report_posix.c)
     set_target_properties(parasite-eve-pc PROPERTIES OUTPUT_NAME main)
     target_compile_definitions(parasite-eve-pc PRIVATE main=SDL_main)
+elseif(NINTENDO_WII)
+    add_executable(parasite-eve-pc platform/wii/wii_main.c platform/wii/settings_menu.c platform/wii/sdl_shim.c)
+    pe_wii_configure_executable(parasite-eve-pc)
 else()
     add_executable(parasite-eve-pc src/main/boot/main.c src/main/boot/crash_report.c src/main/boot/crash_report_posix.c)
     if(MINGW)
@@ -1485,7 +1499,7 @@ if(BUILD_TESTING)
 endif()
 
 # Original area-bank state machine; native I/O binding is still pending.
-add_library(parasite-eve-original-entity-textures OBJECT src/main/scene/room_load.c)
+add_library(parasite-eve-original-entity-textures OBJECT src/main/scene/room_load.c src/main/scene/archive_order.c)
 pe_configure_object_library(parasite-eve-original-entity-textures)
 target_sources(parasite-eve-pc PRIVATE $<TARGET_OBJECTS:parasite-eve-original-entity-textures>)
 if(BUILD_TESTING)

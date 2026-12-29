@@ -1,4 +1,5 @@
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe_hooks.h"
 #include "pe1/draw_level_bar.h"
 #include "pe1/draw_state.h"
@@ -354,7 +355,7 @@ int Menu_StepEquipScreen(MenuWidgetNode *node, unsigned int flags)
             /* Kind 10 uses a byte at +0x0E, not the equipment signed bonus. */
             if (Inv_TestSelectionBit(index)) {
                 if (g_MenuEquipMode != 1 || item->kind != 10 ||
-                    *(u8 *)&item->bonusStats[0] < 4)
+                    *PE1_LOW_BYTE(item->bonusStats[0]) < 4)
                     allowed = 1;
             }
             if (allowed) {

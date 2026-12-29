@@ -43,7 +43,8 @@ void LoadAverageShort12(void *first, void *second, int first_scale,
     int gte_z;
 
     /* Packed short vectors need only halfword alignment on the host. */
-    memcpy(packed, first, sizeof(packed));
+    packed[0] = Pe1_GteReadPair(first);
+    packed[1] = Pe1_GteReadPair((u8 *)first + 4);
     gte_x = packed[0];
     gte_z = packed[1];
     gte_y = gte_x >> 16;
@@ -54,7 +55,8 @@ void LoadAverageShort12(void *first, void *second, int first_scale,
     gte_mtc2_10(gte_y);
     gte_mtc2_11(gte_z);
     gte_gpf12();
-    memcpy(packed, second, sizeof(packed));
+    packed[0] = Pe1_GteReadPair(second);
+    packed[1] = Pe1_GteReadPair((u8 *)second + 4);
     gte_x = packed[0];
     gte_z = packed[1];
     gte_y = gte_x >> 16;
@@ -72,9 +74,8 @@ void LoadAverageShort12(void *first, void *second, int first_scale,
     gte_y = (unsigned int)gte_y << 16;
     gte_x |= gte_y;
     gte_mfc2_11(gte_z);
-    packed[0] = gte_x;
-    packed[1] = gte_z;
-    memcpy(output, packed, sizeof(packed));
+    Pe1_GteWritePair(output, gte_x);
+    Pe1_GteWritePair((u8 *)output + 4, gte_z);
 }
 
 void LoadAverageShort0(void *first, void *second, int first_scale,
@@ -86,7 +87,8 @@ void LoadAverageShort0(void *first, void *second, int first_scale,
     int gte_z;
 
     /* Packed short vectors need only halfword alignment on the host. */
-    memcpy(packed, first, sizeof(packed));
+    packed[0] = Pe1_GteReadPair(first);
+    packed[1] = Pe1_GteReadPair((u8 *)first + 4);
     gte_x = packed[0];
     gte_z = packed[1];
     gte_y = gte_x >> 16;
@@ -97,7 +99,8 @@ void LoadAverageShort0(void *first, void *second, int first_scale,
     gte_mtc2_10(gte_y);
     gte_mtc2_11(gte_z);
     gte_gpf0();
-    memcpy(packed, second, sizeof(packed));
+    packed[0] = Pe1_GteReadPair(second);
+    packed[1] = Pe1_GteReadPair((u8 *)second + 4);
     gte_x = packed[0];
     gte_z = packed[1];
     gte_y = gte_x >> 16;
@@ -115,9 +118,8 @@ void LoadAverageShort0(void *first, void *second, int first_scale,
     gte_y = (unsigned int)gte_y << 16;
     gte_x |= gte_y;
     gte_mfc2_11(gte_z);
-    packed[0] = gte_x;
-    packed[1] = gte_z;
-    memcpy(output, packed, sizeof(packed));
+    Pe1_GteWritePair(output, gte_x);
+    Pe1_GteWritePair((u8 *)output + 4, gte_z);
 }
 
 void LoadAverageByte(void *first, void *second, int first_scale,

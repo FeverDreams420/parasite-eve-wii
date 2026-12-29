@@ -1,4 +1,5 @@
 /* Original project optional render-only tetrahedra. Original sprite stays. */
+#include "pe1/byte_order.h"
 #include "pe1/particle_augment.h"
 #include "pe1/game_state.h"
 #include "pe1/geom_state.h"
@@ -20,7 +21,13 @@
 extern int g_ActiveDrawSlot;
 unsigned PeBattleParticle_FromFallingSprite(int,const RenderBouncingSprite*,unsigned,unsigned,PeParticleFace[4]);
 enum{PARTICLE_TRIANGLE_BUDGET=64,PARTICLE_GROUP_BUDGET=32,PARTICLE_ANCHOR_BUDGET=256,PARTICLE_NO_GROUP=0xffffffffu};
-typedef struct{RenderNativeTag tag;u8 r,g,b,code;s16 x0,y0,x1,y1,x2,y2;}ParticleTriangle;
+typedef struct{
+    RenderNativeTag tag;
+    PE1_GP0_BYTES(r, g, b, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_HALVES(s16, x2, y2);
+}ParticleTriangle;
 PE1_STATIC_ASSERT(sizeof(ParticleTriangle)==sizeof(RenderNativeTag)+16,particle_triangle_native_size);
 typedef struct{ParticleTriangle packet;unsigned depth,group;}QueuedParticleTriangle;
 /* Zero-length native OT entries are legal link-only nodes. Stable private

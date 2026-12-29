@@ -271,7 +271,6 @@ void MenuCard_ShowLogoFade(void) {
 s32 MenuCard_RunListScreen(void) {
     s32 searchKind;
     s32 wantedKind;
-    u32 prefix;
     u32 packedColor;
     RECT rect;
     RECT overlay;
@@ -292,13 +291,6 @@ s32 MenuCard_RunListScreen(void) {
     s32 result;
     s32 skipIntro;
     s32 loaded = 0;
-    s32 groupsRemaining;
-    u32 rgb0;
-    u32 rgb1;
-    u32 rgb2;
-    MemcardImage *image;
-    u32 *source;
-    u32 *destination;
 
     /* Save both display pages before borrowing their backing memory. */
     g_MemcardListSavedDispEnv[0] = g_RenderDispEnvArray[0];
@@ -591,34 +583,7 @@ s32 MenuCard_RunListScreen(void) {
                 result = 3;
             } else {
                 Draw_SetPresentImage(g_MemcardScreenStorage[1].presentImage);
-                image = (MemcardImage *)&g_MemcardImageBundle[*g_MemcardImageOffsets];
-                source = (u32 *)(image + 1);
-                groupsRemaining = (image->width * image->height) / 6;
-                destination = (u32 *)(g_MemcardScreenStorage[1].presentImage);
-                /* Pack four RGB24 pixels into two dimmed RGB555 words.
-                 * The inclusive last group is intentional: retail uses >= 0. */
-                if (groupsRemaining >= 0) {
-                    do {
-                        rgb0 = *source++;
-                        rgb1 = *source++;
-                        rgb2 = *source++;
-                        groupsRemaining -= 1;
-                        prefix = ((rgb0 >> 3) & 0x1F);
-                        prefix |= ((rgb0 >> 6) & 0x3E0);
-                        prefix |= ((rgb0 >> 9) & 0x7C00);
-                        prefix |= ((rgb0 >> 0xB) & 0x1F0000);
-                        prefix |= ((rgb1 << 0x12) & 0x03E00000);
-                        packedColor = ((prefix | ((rgb1 << 0xF) & 0x7C000000)) >> 2) & 0x1CE71CE7;
-                        *destination++ = packedColor;
-                        prefix = ((rgb1 >> 0x13) & 0x1F);
-                        prefix |= ((rgb1 >> 0x16) & 0x3E0);
-                        prefix |= ((rgb2 << 7) & 0x7C00);
-                        prefix |= ((rgb2 << 5) & 0x1F0000);
-                        prefix |= ((rgb2 * 4) & 0x03E00000);
-                        packedColor = ((prefix | ((rgb2 >> 1) & 0x7C000000)) >> 2) & 0x1CE71CE7;
-                        *destination++ = packedColor;
-                    } while (groupsRemaining >= 0);
-                }
+                MenuCard_DimBackground((u32 *)g_MemcardScreenStorage[1].presentImage);
                 SetDispMask(1);
 #ifdef PE_MODS
                 if (loaded == PE_TITLE_LOAD_IMPORTED) Menu_OpenImportedCardLoad();   /* the selected game's saves */

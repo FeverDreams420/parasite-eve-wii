@@ -1,11 +1,13 @@
 #ifndef PE1_AKAO_QUEUE_H
 #define PE1_AKAO_QUEUE_H
 
+#include "pe1/byte_order.h"
+
 /* Runtime AKAO messages: native pointers enlarge the historical 0x24-byte
  * record. Dispatch uses the opcode's low byte; this is not a disc layout. */
 typedef struct AkaoQueueEntry {
     /* 0x00 */ union {
-        unsigned char id;
+        struct { PE1_LOW_HIGH(unsigned char id, unsigned char high[3]); };
         int word;
     } opcode;
     /* 0x04 */ union {

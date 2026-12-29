@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_TEXTURED_STRIP_H
 #define PE1_FIELD_TEXTURED_STRIP_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_sprite_state.h"
 #include "pe1/field_textured_chain_node.h"
@@ -28,19 +29,15 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(FieldTexturedStrip, collision_step) == sizeof(voi
 /* PSY-Q POLY_FT4. */
 typedef struct FieldStripPacket {
     RenderGpuTag tag;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    s16 x1, y1;
-    u8 u1, v1;
-    u16 tpage;
-    s16 x2, y2;
-    u8 u2, v2;
-    u16 pad2;
-    s16 x3, y3;
-    u8 u3, v3;
-    u16 pad3;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_UV(u1, v1, tpage);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_UV(u2, v2, pad2);
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_UV(u3, v3, pad3);
 } FieldStripPacket;
 
 typedef union FieldStripLink {

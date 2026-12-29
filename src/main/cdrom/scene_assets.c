@@ -1,3 +1,7 @@
+#ifdef __wii__
+#include <malloc.h>
+#include <unistd.h>
+#endif
 #include "pe1/dialogue_alpha.h"
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
@@ -7,6 +11,8 @@
 #include <psyz/audio.h>
 #include <psyz/cd.h>
 #include "pe1/akao.h"
+#include "pe1/archive_order.h"
+#include "../../overlays/menu_memcard/menu_memcard_image.h"
 #include "pe1/akao/commands.h"
 #include "pe1/akao/pan3d.h"
 #include "pe1/asset_key_record.h"
@@ -424,6 +430,53 @@ static int chd_read_bytes(PeDisc *disc, uint64_t offset, unsigned char *data, si
     return 1;
 }
 
+#ifdef __wii__
+/* An SD card is slow at small reads, and slower at going back in a long file. A movie's
+ * picture and sound read the same stretch in turns, so both are served from here.
+ * Called with the stream locked. */
+enum { CARD_BLOCK = 32768, CARD_BLOCKS = 16 };
+static FILE *card_stream;
+static struct { uint64_t offset; size_t size; unsigned used; } card_blocks[CARD_BLOCKS];
+static unsigned char *card_data;
+
+static int card_read(PeDisc *disc, uint64_t offset, unsigned char *data, size_t size) {
+    static unsigned clock;
+    if (!card_data && !(card_data = memalign(32, CARD_BLOCK * CARD_BLOCKS))) return 0;
+    if (card_stream != disc->stream) {
+        memset(card_blocks, 0, sizeof(card_blocks));
+        card_stream = disc->stream;
+    }
+    while (size) {
+        size_t within = (size_t)(offset % CARD_BLOCK), count;
+        uint64_t start = offset - within;
+        int block = 0;
+        for (int i = 0; i < CARD_BLOCKS; ++i) {
+            if (card_blocks[i].size && card_blocks[i].offset == start) { block = i; break; }
+            if (card_blocks[i].used < card_blocks[block].used) block = i;
+        }
+        if (!card_blocks[block].size || card_blocks[block].offset != start) {
+            int file = fileno(disc->stream);
+            size_t want = disc->image_size - start < CARD_BLOCK ?
+                          (size_t)(disc->image_size - start) : CARD_BLOCK;
+            card_blocks[block].size = 0;
+            card_blocks[block].used = 0;
+            if (lseek(file, (off_t)start, SEEK_SET) != (off_t)start ||
+                read(file, card_data + block * CARD_BLOCK, want) != (ssize_t)want) return 0;
+            card_blocks[block].offset = start;
+            card_blocks[block].size = want;
+        }
+        card_blocks[block].used = ++clock;
+        count = card_blocks[block].size - within;
+        if (count > size) count = size;
+        memcpy(data, card_data + block * CARD_BLOCK + within, count);
+        data += count;
+        offset += count;
+        size -= count;
+    }
+    return 1;
+}
+#endif
+
 static int read_image(PeDisc *disc, uint64_t offset, void *data, size_t size) {
     if (!disc->stream)
         return fail(disc, "Disc image is not mounted");
@@ -437,8 +490,12 @@ static int read_image(PeDisc *disc, uint64_t offset, void *data, size_t size) {
     flockfile(disc->stream);
 #endif
     int read_ok=disc->chd?chd_read_bytes(disc,offset,data,size):
+#ifdef __wii__
+                card_read(disc,offset,data,size);
+#else
                 pe_seek(disc->stream,(int64_t)offset,SEEK_SET)==0 &&
                 fread(data,1,size,disc->stream)==size;
+#endif
 #ifdef _WIN32
     _unlock_file(disc->stream);
 #else
@@ -596,6 +653,9 @@ int pe_disc_read_image(PeDisc *disc, uint64_t offset, void *data, size_t size) {
 
 void pe_disc_close(PeDisc *disc) {
     chd_release(disc);
+#ifdef __wii__
+    if (card_stream == disc->stream) card_stream = NULL;
+#endif
     if (disc->stream) fclose(disc->stream);
     disc->stream = NULL;
 }
@@ -762,6 +822,10 @@ s32 CdRom_LoadInitialImage(void) {
     while ((status = CdRom_PollReady()) != 0) {
         if (status < 0) return -2;
     }
+    size_t title = g_MemcardImageBundle - g_StrFileDirBuffer;
+    size_t bytes = (size_t)extent.sectors * PE_IMAGE_SECTOR_SIZE;
+    if (bytes < title || !TitleImages_ToNative(g_MemcardImageBundle, bytes - title,
+                                              (u8 *)g_MemcardImagePresets - g_MemcardImageBundle)) return -2;
 
     VSync(0);
     SetDispMask(0);

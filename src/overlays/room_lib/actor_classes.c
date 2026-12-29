@@ -282,7 +282,7 @@ void RoomLib_HandlerD(RoomEnt *o) {
     result = ((short *)rot)[1];
     scratch[0x15] = 0;
     scratch[0x14] = result;
-    rot_word = *rot;
+    rot_word = Pe1_GteReadPair(rot);
     scratch[0x17] = 0;
     scratch[0x19] = 0;
     scratch[0x1B] = 0;
@@ -738,7 +738,7 @@ void RoomLib_HandlerE(RoomEnt *o) {
             rotY = rot[1];
             scratch[21] = 0;
             scratch[20] = rotY;
-            rotWord = *(int *)rot;
+            rotWord = Pe1_GteReadPair(rot);
             rotX = scratch[20];
         }
         scratch[23] = 0;
@@ -1066,7 +1066,7 @@ void RoomLib_HandlerB(RoomEnt *obj) {
         v1 = entry->part.cos;
         state->matrix[1] = 0;
         ((volatile RoomLibHandlerBState *)state)->matrix[0] = v1;
-        a0 = entry->word;
+        a0 = Pe1_GteReadPair(entry);
         v1 = (unsigned short)state->matrix[0];
         v0 = 0x1000;
         ((volatile RoomLibHandlerBState *)state)->matrix[4] = 0x1000;
@@ -1222,7 +1222,7 @@ void RoomLib_AdvanceArcToTarget(RoomEnt *obj) {
             int savedHi;
             scratch[1] = 0;
             *(volatile short *)&scratch[0] = hi;
-            lo = *entry;
+            lo = Pe1_GteReadPair(entry);
             savedHi = (unsigned short)((RoomLibArcWork *)scratch)->matrix[0];
             scratch[3] = 0;
             scratch[5] = 0;
@@ -1529,7 +1529,7 @@ void RoomLib_HandlerC(RoomEnt *obj) {
             int savedHi;
             scratch[1] = 0;
             *(volatile short *)&scratch[0] = hi;
-            lo = *entry;
+            lo = Pe1_GteReadPair(entry);
             savedHi = (unsigned short)((RoomLibArcWork *)scratch)->matrix[0];
             scratch[3] = 0;
             scratch[5] = 0;
@@ -1665,7 +1665,7 @@ void RoomLib_AdvanceArcToTargetY(RoomEnt *obj) {
             int savedHi;
             scratch[1] = 0;
             *(volatile short *)&scratch[0] = hi;
-            lo = *entry;
+            lo = Pe1_GteReadPair(entry);
             savedHi = (unsigned short)((RoomLibArcWork *)scratch)->matrix[0];
             scratch[3] = 0;
             scratch[5] = 0;
@@ -1860,7 +1860,7 @@ void RoomLib_HandlerA(RoomEnt *o) {
             int savedHi;
             o->mat[1] = 0;
             o->mat[0] = hi;
-            lo = *e;
+            lo = Pe1_GteReadPair(e);
             savedHi = (unsigned short)o->mat[0];
             o->mat[3] = 0;
             o->mat[5] = 0;

@@ -12,8 +12,7 @@
 typedef union AkaoTickTempo {
     AkaoU32 value;
     struct {
-        AkaoU16 fraction;
-        AkaoU16 integer;
+        PE1_LOW_HIGH(AkaoU16 fraction, AkaoU16 integer);
     } half;
 } AkaoTickTempo;
 
@@ -37,8 +36,7 @@ typedef union AkaoTickBank {
         AkaoU32 adsr_dirty_mask;
         /* 0x40 */ AkaoU32 volume;
         /* 0x44 */ AkaoU32 volume_delta;
-        /* 0x48 */ AkaoU16 pitch_fraction; /* halves of the 16.16 bank pitch */
-        /* 0x4A */ AkaoU16 pitch_integer;
+        /* 0x48 */ PE1_LOW_HIGH(AkaoU16 pitch_fraction, AkaoU16 pitch_integer); /* of the 16.16 bank pitch */
         /* 0x4C */ unsigned char pad_4C[0x06];
         /* 0x52 */ AkaoU16 tempo_slide_duration;
         /* 0x54 */ AkaoU16 bank_id;
@@ -60,13 +58,13 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoTickBank, timing.tempo) ==
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoTickBank, timing.volume) ==
                   PE1_OFFSETOF(AkaoSequencerBank, volume), akao_tick_bank_volume);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoTickBank, timing.pitch_integer) ==
-                  PE1_OFFSETOF(AkaoSequencerBank, pitch_current) + 2,
+                  PE1_OFFSETOF(AkaoSequencerBank, pitch_current) + PE1_HIGH_HALF_OFFSET,
                   akao_tick_bank_pitch);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoTickBank, timing.measure) ==
                   PE1_OFFSETOF(AkaoSequencerBank, measure), akao_tick_bank_measure);
 
 extern int g_AkaoTempoScaleAccum;
-#define g_AkaoTempoScale (((u8 *)&g_AkaoTempoScaleAccum)[2])
+#define g_AkaoTempoScale ((u8)(g_AkaoTempoScaleAccum >> 16))
 extern u32 g_AkaoSeqPendingFlags;
 /* Message-queue lock, also read by the timer interrupt. */
 extern volatile u32 g_AkaoMessageQueueLock;

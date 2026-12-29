@@ -523,7 +523,7 @@ int RoomM273_GrabPlacementScaledFanCallback(int mode, void *data, intptr_t argum
         short frame=g_FieldFxCurrentAge-1;
         /* The input vector's fourth halfword supplies the initial scale. */
         int product=(g_RoomM273Trig[((unsigned int)frame<<7)&0xF80].part.sin*2+4096)*effect->position.pad;
-        int sample=g_RoomM273Trig[((unsigned int)frame<<7)&0xF80].word;
+        int sample=Pe1_GteReadPair(&g_RoomM273Trig[((unsigned int)frame<<7)&0xF80]);
         short size=product/4096;
         short shade=sample>>21;
         short i;
@@ -1400,9 +1400,9 @@ particleSetup:
         g_RoomM273HandTrailPhase++;
         matrices = actor->render_object.matrices;
         Asset_Find08w(0x5D0, ((int *)actor->state)[2],
-                      ((s16 *)matrices[2].translation)[0],
-                      ((s16 *)matrices[2].translation)[2],
-                      ((s16 *)matrices[2].translation)[4]);
+                      (s16)matrices[2].translation[0],
+                      (s16)matrices[2].translation[1],
+                      (s16)matrices[2].translation[2]);
         return 0;
     }
     case 2: {

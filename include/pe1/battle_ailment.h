@@ -1,6 +1,8 @@
 #ifndef PE1_BATTLE_AILMENT_H
 #define PE1_BATTLE_AILMENT_H
 
+#include "pe1/byte_order.h"
+
 /*
  * Combatant.stateFlags (+0x4C) ailments and the Parasite Energy buffs that
  * share that word. Integer macros, not an enum: GCC 2.7 keeps the same
@@ -87,15 +89,17 @@
  * fields: a field store is a read-modify-write of the word, and a field
  * read after it loads the word again. Stiffness values: 1 slow, 2 lock. */
 typedef struct CombatantStateBits {
-    unsigned int poison : 2;
-    unsigned int confusion : 2;
-    unsigned int darkness : 2;
-    unsigned int stiffness : 2;
-    unsigned int haste : 1;
-    unsigned int barrier : 1;
-    unsigned int geneHeal : 1;
-    unsigned int preraise : 1;
-    unsigned int reserved : 20;
+    PE1_BITS(
+        unsigned int poison : 2,
+        unsigned int confusion : 2,
+        unsigned int darkness : 2,
+        unsigned int stiffness : 2,
+        unsigned int haste : 1,
+        unsigned int barrier : 1,
+        unsigned int geneHeal : 1,
+        unsigned int preraise : 1,
+        unsigned int reserved : 20
+    );
 } CombatantStateBits;
 #define AYA_STIFFNESS_SLOW_VALUE 1
 #define AYA_STIFFNESS_LOCK_VALUE 2

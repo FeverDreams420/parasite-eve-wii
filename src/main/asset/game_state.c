@@ -1,4 +1,5 @@
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/menu_widget.h"
 #include <string.h>
 #include "pe1/akao.h"
@@ -60,6 +61,16 @@ static unsigned Asset_ExecutableRegion(const char *path)
         upper[n] = (char)(name[n] >= 'a' && name[n] <= 'z' ? name[n] - 32 : name[n]);
     upper[n] = 0;
     return !strcmp(upper, "SLPS_012.30") || !strcmp(upper, "SLPS_012.31") ? PE_REGION_JAPAN : PE_REGION_USA;
+}
+
+/* The menu widget tables hold only 32-bit fields. */
+static void Asset_CopyDiscWords(void *out, const void *disc, size_t bytes)
+{
+    u32 word;
+    for (size_t at = 0; at < bytes; at += sizeof(word)) {
+        word = Pe1_ReadLe32((const u8 *)disc + at);
+        memcpy((u8 *)out + at, &word, sizeof(word));
+    }
 }
 
 static int Asset_ReadPeImage(PeDisc *disc, unsigned *identity, unsigned *region_out, int mount)
@@ -133,9 +144,11 @@ static int Asset_ReadPeImage(PeDisc *disc, unsigned *identity, unsigned *region_
     g_GameRegion = (u8)region;
     g_MemCardFilenameFormatPtr = region == PE_REGION_JAPAN ? g_MemCardFilenameFormatJapan : g_MemCardFilenameFormatUsa;
     memcpy(g_RoomSectorTable,ranges,sizeof(ranges));memcpy(g_PeImageSectorTable,sectors,sizeof(sectors));
-    memcpy(g_SceneSectorDirectory,audio_data,sizeof(audio_data));
-    memcpy(g_MenuWidgetSimpleDescriptors,simple,sizeof(simple));
-    memcpy(g_MenuWidgetGridDescriptors,grid,sizeof(grid));
+    SceneSectorDirectory *directory=(SceneSectorDirectory *)g_SceneSectorDirectory;
+    directory->base_lba=audio_base;
+    for(unsigned i=0;i<=250;++i)directory->offsets[i]=Pe1_ReadLe16(audio_data+4+i*2);
+    Asset_CopyDiscWords(g_MenuWidgetSimpleDescriptors,simple,sizeof(simple));
+    Asset_CopyDiscWords(g_MenuWidgetGridDescriptors,grid,sizeof(grid));
     CdRom_BindImage(disc, &archive);
     g_PeImageBaseLba = archive.sector;
     g_PeImageMountFlags = (u8)flags;

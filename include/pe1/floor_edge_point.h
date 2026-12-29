@@ -1,13 +1,13 @@
 #ifndef PE1_FLOOR_EDGE_POINT_H
 #define PE1_FLOOR_EDGE_POINT_H
 
-#include "common.h"
+#include "pe1/byte_order.h"
 
 /* Endpoints of the edge the player last crossed onto a ramp, as screen
  * style XY pairs: the GTE normal clip reads each point as one packed word. */
 typedef union FloorEdgePoint {
     struct {
-        s16 x, z;
+        PE1_GP0_HALVES(s16, x, z);
     } point;
     u32 packed;
 } FloorEdgePoint;

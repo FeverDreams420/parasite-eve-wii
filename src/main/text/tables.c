@@ -4,6 +4,7 @@
 #include <string.h>
 #include "pe_hooks.h"
 #include "pe1/aya.h"
+#include "pe1/byte_order.h"
 #include "pe1/draw_state.h"
 #include "pe1/inventory.h"
 #include "pe1/menu_widget.h"
@@ -35,7 +36,8 @@ static void BuildLevelExp(size_t pack_bytes)
     for (int i = 0; i < LEVEL_EXP_SEARCHED; ++i) level_exp[i] = INT32_MAX;
     if (pack_bytes <= sizeof(g_ResidentDataPack) && offset >= sizeof(ResidentTableDirectory) &&
         offset <= pack_bytes && sizeof(level_exp) <= pack_bytes - offset)
-        memcpy(level_exp, g_ResidentDataPack.bytes + offset, sizeof(level_exp));
+        for (int i = 0; i < LEVEL_EXP_SEARCHED; ++i) /* still as on the disc after the table */
+            level_exp[i] = (s32)Pe1_ReadLe32(g_ResidentDataPack.bytes + offset + i * 4);
     memcpy(level_exp, gameplay.experience, sizeof(gameplay.experience));
 }
 

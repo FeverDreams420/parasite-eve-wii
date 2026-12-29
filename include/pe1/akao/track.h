@@ -2,6 +2,7 @@
 #define PE1_AKAO_TRACK_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 
 typedef unsigned char AkaoU8;
 typedef unsigned short AkaoU16;
@@ -133,7 +134,7 @@ typedef char AkaoVoiceEnvelopeSlotSizeCheck[
 /* Source descriptor passed when a nested AKAO stream allocates a voice. */
 /* The pan is read as a byte and written as a whole word. */
 typedef union AkaoNestedPan {
-    AkaoU8 value;
+    struct { PE1_LOW_HIGH(AkaoU8 value, AkaoU8 high[3]); };
     AkaoU32 word;
 } AkaoNestedPan;
 

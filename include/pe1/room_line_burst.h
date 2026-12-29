@@ -1,6 +1,7 @@
 #ifndef PE1_ROOM_LINE_BURST_H
 #define PE1_ROOM_LINE_BURST_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_texture_tables.h"
 #include "pe1/gte_types.h"
@@ -47,9 +48,9 @@ PE1_STATIC_ASSERT(sizeof(RoomLineBurstParticle) == 0x14, room_line_burst_particl
  * bytes with the primitive code, and the two screen points. */
 typedef struct RoomLineBurstLinePacket {
     RenderNativeTag tag;
-    u8 r, g, b, code;             /* 0x04 */
-    s16 x0, y0;                   /* 0x08 */
-    s16 x1, y1;                   /* 0x0C */
+    PE1_GP0_BYTES(r, g, b, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_HALVES(s16, x1, y1);
 } RoomLineBurstLinePacket;
 
 PE1_STATIC_ASSERT(sizeof(RoomLineBurstLinePacket) == sizeof(RenderLinePacket), room_line_burst_line_packet_size);

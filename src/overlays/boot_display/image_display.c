@@ -1,4 +1,5 @@
 #include "pe1/boot.h"
+#include "pe1/byte_order.h"
 #include "pe1/boot_display.h"
 #include "pe1/psyq_gpu.h"
 #include <string.h>
@@ -105,7 +106,7 @@ void BootDisplay_PresentFrame(void) {
     if (index && pixelOffset >= 0 && pixelOffset + 2 < 320*224*3) { \
         BootRgb24Pixel *pixel = (BootRgb24Pixel *)(screen + pixelOffset); \
         u8 *greenPixel = &pixel->green; \
-        u32 brightness = (((u16 *)g_BootDisplayFontClutPixels)[index >> (shift)] & 31) << 3; \
+        u32 brightness = (Pe1_ReadLe16(&g_BootDisplayFontClutPixels[index >> (shift)]) & 31) << 3; \
         u32 blue = greenPixel[1]; \
         u32 green = greenPixel[0]; \
         u32 red = pixel->red; \
@@ -151,7 +152,7 @@ void BootDisplay_BrightenGlyph(s16 x, s16 y, u8 character) {
                 if ((s16)row >= 224) break;
                 chunk = 0;
                 for (; chunk < 4; ++chunk) {
-                    u32 bits = *source;
+                    u32 bits = Pe1_ReadLe16(source);
                     if (bits) {
                         BRIGHTEN_NIBBLE(0xF, 0);
                         BRIGHTEN_NIBBLE(0xF0, 4);
@@ -232,9 +233,8 @@ void BootDisplay_StepImageDisplay(void) {
         char *base;
 
         unsigned imageIndex=(u16)g_BootDisplayStateTimer;
-        u16 words;
         if(imageIndex>=31 || !g_BootDisplayCreditImages[imageIndex]){g_BootDisplayState=g_BootDisplayDone=-1;break;}
-        memcpy(&words,g_BootDisplayCreditImages[imageIndex],2);
+        u16 words=Pe1_ReadLe16(g_BootDisplayCreditImages[imageIndex]);
         if(!words || 4u+words*4u>0xa800){g_BootDisplayState=g_BootDisplayDone=-1;break;}
         DecDCTvlcSize2(words >> 4);
         startOffset = 0x38800;
@@ -315,14 +315,14 @@ void BootDisplay_BrightenImageRegion(u8 intensity)
         BootRgb24Pixel *pixel = (BootRgb24Pixel *)screen;
 
         for (row = 0; row < 24; row++) {
-            u32 bits = *source;
+            u32 bits = Pe1_ReadLe16(source);
             if (bits) {
                 s16 column;
                 column = 0;
                 for (; column < 4; column++) {
                     int index = bits & 15;
                     if (index) {
-                        int brightness = (((u16 *)g_BootDisplayFontClutPixels)[index] & 31) << 3;
+                        int brightness = (Pe1_ReadLe16(&g_BootDisplayFontClutPixels[index]) & 31) << 3;
                         u32 blue = pixel->blue;
                         u32 green = pixel->green;
                         u32 red = pixel->red;

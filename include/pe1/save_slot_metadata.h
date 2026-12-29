@@ -2,6 +2,7 @@
 #define PE1_SAVE_SLOT_METADATA_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 
 /*
  * Save prompt state word at 0x8009D1AC: the low byte counts frames down,
@@ -12,7 +13,7 @@
  */
 typedef union SavePromptState {
     u32 word;
-    u8 timer;
+    struct { PE1_LOW_HIGH(u8 timer, u8 reserved[3]); };
 } SavePromptState;
 
 struct BattleEntity;

@@ -1,4 +1,5 @@
 #include <SDL3/SDL.h>
+#include "pe1/byte_order.h"
 #include "pe1/pe_image.h"
 #include "pe_hooks.h"
 #include <ctype.h>
@@ -196,6 +197,7 @@ static void Boot_WriteHostCaptures(void) {
         fflush(stderr);
         _Exit(2);
     }
+#ifndef __wii__      /* a desktop test option; its 1 MB buffer is not worth it here */
     if (g_BootHostVramPath) {
         static _Alignas(8) u16 vram[1024 * 512];
         RECT all = {0, 0, 1024, 512};
@@ -214,6 +216,7 @@ static void Boot_WriteHostCaptures(void) {
             _Exit(2);
         }
     }
+#endif
     if (g_BootHostFramePath) {
         int width = 0;
         int height = 0;
@@ -704,10 +707,10 @@ static int Boot_ExportLightingModel(const char *path) {
         fprintf(file,"%s{\"indices\":[",total++?",":"");
         for(unsigned v=0;v<vertices;++v)fprintf(file,"%s%u",v?",":"",desc->lookup_indices[v]);
         fprintf(file,"],\"uv\":[");
-        for(unsigned v=0;v<vertices;++v){const unsigned char *uv=(const unsigned char *)&poly->u0+v*12;
-            fprintf(file,"%s[%u,%u]",v?",":"",kind<2?uv[0]:0,kind<2?uv[1]:0);}
+        for(unsigned v=0;v<vertices;++v){u32 uv=PE1_GP0_WORD(poly->u0)[v*3];
+            fprintf(file,"%s[%u,%u]",v?",":"",kind<2?uv&255:0,kind<2?(uv>>8)&255:0);}
         fprintf(file,"],\"page\":%d,\"clut\":%u,\"colors\":[",kind<2?poly->page_bits:-1,kind<2?poly->clut:0);
-        for(unsigned v=0;v<vertices;++v){u32 color=obj->vertex_colours[desc->lookup_indices[v]];
+        for(unsigned v=0;v<vertices;++v){u32 color=Pe1_ReadLe32(&obj->vertex_colours[desc->lookup_indices[v]]);
             fprintf(file,"%s[%u,%u,%u]",v?",":"",color&255,(color>>8)&255,(color>>16)&255);}
         fprintf(file,"]}");
     }
@@ -719,6 +722,10 @@ static int Boot_ExportLightingModel(const char *path) {
 }
 
 static int Boot_CaptureNow(const char *path) {
+#ifdef __wii__
+    (void)path;
+    return 0;
+#else
     static _Alignas(8) u16 vram[1024 * 512];
     char name[1040];
     RECT all = {0, 0, 1024, 512};
@@ -741,6 +748,7 @@ static int Boot_CaptureNow(const char *path) {
     free(pixels);
     if (fclose(out)) ok = 0;
     return ok;
+#endif
 }
 
 static void Boot_ReadHostControlCommand(void) {

@@ -44,6 +44,10 @@ enum AkaoSequenceOpcode {
     AKAO_SEQ_OP_BREAK_LOOP_ON_REPEAT = 0xF1
 };
 
+/* A message argument is a native word; these take its low byte or half. */
+#define AKAO_LOW_BYTE(name) PE1_LOW_HIGH(AkaoCommandS8 name, AkaoCommandS8 name##_high[3])
+#define AKAO_LOW_HALF(name) PE1_LOW_HIGH(unsigned short name, unsigned short name##_high)
+
 /* Bank pitch messages use full signed words before masking pitch to 7 bits.
  * The bank selector is at +0x10 in all three message layouts. */
 typedef struct AkaoBankPitchCommand {
@@ -81,39 +85,38 @@ typedef struct AkaoValueCommand {
 typedef struct AkaoGlobalSlideCommand {
     int pad_0;
     union { uintptr_t argument_storage; int duration; };
-    AkaoCommandS8 target;
+    AKAO_LOW_BYTE(target);
 } AkaoGlobalSlideCommand;
 
 typedef struct AkaoGlobalSlideRangeCommand {
     int pad_0;
     union { uintptr_t argument_storage; int duration; };
     int start;
-    AkaoCommandS8 target;
+    AKAO_LOW_BYTE(target);
 } AkaoGlobalSlideRangeCommand;
 
 typedef struct AkaoGlobalParamCommand {
     int pad_0;
-    union { uintptr_t argument_storage; AkaoCommandS8 value; };
+    union { uintptr_t argument_storage; struct { AKAO_LOW_BYTE(value); }; };
 } AkaoGlobalParamCommand;
 
 /* Global pitch messages carry the pitch in the low half of each word. */
 typedef struct AkaoGlobalPitchCommand {
     int opcode;
-    union { uintptr_t argument_storage; unsigned short pitch; };
+    union { uintptr_t argument_storage; struct { AKAO_LOW_HALF(pitch); }; };
 } AkaoGlobalPitchCommand;
 
 typedef struct AkaoGlobalPitchSlideCommand {
     int opcode;
     union { uintptr_t argument_storage; int duration; };
-    unsigned short target;
+    AKAO_LOW_HALF(target);
 } AkaoGlobalPitchSlideCommand;
 
 typedef struct AkaoGlobalPitchRangeCommand {
     int opcode;
     union { uintptr_t argument_storage; int duration; };
-    unsigned short start;
-    unsigned short start_high;
-    unsigned short target;
+    AKAO_LOW_HALF(start);
+    AKAO_LOW_HALF(target);
 } AkaoGlobalPitchRangeCommand;
 
 /* These records are views of a native message, not serialized PS1 data. */
@@ -124,9 +127,9 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoBankPitchCommand, bank_selector) ==
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoBankPitchSlideCommand, target) ==
                   PE1_OFFSETOF(AkaoQueueEntry, arg1), akao_pitch_slide_target);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoGlobalSlideRangeCommand, target) ==
-                  PE1_OFFSETOF(AkaoQueueEntry, arg2), akao_global_slide_target);
+                  PE1_OFFSETOF(AkaoQueueEntry, arg2) + 3 - PE1_HIGH_BYTE_OFFSET, akao_global_slide_target);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(AkaoGlobalPitchRangeCommand, target) ==
-                  PE1_OFFSETOF(AkaoQueueEntry, arg2), akao_global_pitch_target);
+                  PE1_OFFSETOF(AkaoQueueEntry, arg2) + 2 - PE1_HIGH_HALF_OFFSET, akao_global_pitch_target);
 
 /*
  * Staging area for the public AKAO command wrappers at 0x800864xx..0x800870xx

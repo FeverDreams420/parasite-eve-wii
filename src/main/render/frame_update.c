@@ -210,7 +210,7 @@ int Render_PrepareFrame(void) {
     {
         int ret = 0;
         int word = local.projected.word;
-        int x = local.projected.xy[0];
+        int x = (short)word;
 
         g_GeomScroll.state.position.cameraOffsetX = x;
         g_GeomScroll.state.position.cameraOffsetY = word >> 16;

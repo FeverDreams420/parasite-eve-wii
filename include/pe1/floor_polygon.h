@@ -2,14 +2,13 @@
 #define PE1_FLOOR_POLYGON_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 
-/* Little-endian 16.16 X/Z pair. The containment test reads only the
- * signed integer halves, at offsets 2 and 6 of each eight-byte vertex. */
+/* 16.16 X/Z pair: two native words, as scripts store them. The containment
+ * test reads only the signed integer halves. */
 typedef struct {
-    unsigned short xFraction;
-    short x;
-    unsigned short zFraction;
-    short z;
+    PE1_LOW_HIGH(unsigned short xFraction, short x);
+    PE1_LOW_HIGH(unsigned short zFraction, short z);
 } PolygonVertex;
 
 /* The current room's walkable floor polygon and its vertex count, set by

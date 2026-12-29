@@ -1,6 +1,7 @@
 #include "common.h"
 #include <psyz/audio.h>
 #include "pe1/akao.h"
+#include "pe1/akao/stream.h"
 #include "pe1/akao/commands.h"
 #include "pe1/akao/globals.h"
 #include "pe1/akao/spu_registers.h"
@@ -445,18 +446,17 @@ int Akao_StepNoteSequencer(unsigned char *input, unsigned available)
     unsigned next_address;
     unsigned remaining_payload;
     unsigned start;
-    unsigned *dest;
     AkaoInstrumentAddress cache;
     unsigned result;
 
     if (g_AkaoStreamUploadMode & 1) {
         if (Spu_ValidateSampleHeader(input)) return -1;
         input += 0x14;
-        payload_size = *(unsigned *)input;
+        payload_size = Pe1_ReadLe32(input);
         input += 4;
-        start = *(unsigned *)input;
+        start = Pe1_ReadLe32(input);
         input += 4;
-        count = *(unsigned *)input;
+        count = Pe1_ReadLe32(input);
         if (!count) count = 256;
         count -= start;
         input += 0x24;
@@ -507,13 +507,7 @@ int Akao_StepNoteSequencer(unsigned char *input, unsigned available)
         address_offset <<= 6;
         cache.instrument = g_AkaoInstrumentTable;
         cache.word = address_offset + cache.word;
-        dest = cache.words;
-        upload_size = count << 4;
-        do {
-            --upload_size;
-            *dest++ = *(unsigned *)instruments;
-            instruments += 4;
-        } while (upload_size);
+        Akao_LoadInstruments(cache.instrument, instruments, count);
         g_AkaoStreamUploadMode &= ~1U;
         return g_AkaoInstrumentUploadRemaining;
     }
@@ -540,17 +534,16 @@ int Spu_UploadStreamBlockA(unsigned bank, unsigned char *input, unsigned availab
     unsigned upload_size;
     unsigned start;
     unsigned after_header;
-    unsigned *dest;
     AkaoInstrumentAddress cache;
 
     if (g_AkaoStreamUploadMode & 2) {
         if (Spu_ValidateSampleHeader(input)) return -1;
         input += 0x14;
-        payload_size = *(unsigned *)input;
+        payload_size = Pe1_ReadLe32(input);
         input += 4;
-        start = *(unsigned *)input;
+        start = Pe1_ReadLe32(input);
         input += 4;
-        count = *(unsigned *)input;
+        count = Pe1_ReadLe32(input);
         if (!count) count = 256;
         count -= start;
         input += 0x24;
@@ -570,13 +563,7 @@ int Spu_UploadStreamBlockA(unsigned bank, unsigned char *input, unsigned availab
         address = bank << 10;
         cache.instrument = &g_AkaoStreamInstrumentCacheB[16];
         cache.word = address + cache.word;
-        dest = cache.words;
-        upload_size = count << 4;
-        do {
-            --upload_size;
-            *dest++ = *(unsigned *)instruments;
-            instruments += 4;
-        } while (upload_size);
+        Akao_LoadInstruments(cache.instrument, instruments, count);
         g_AkaoStreamUploadMode &= ~2U;
         return g_AkaoStreamARemaining;
     }
@@ -594,17 +581,16 @@ int Spu_UploadStreamBlockB(unsigned bank, unsigned char *cursor)
     unsigned char *instruments;
     unsigned size, start, count, address;
     AkaoInstrumentAddress cache;
-    unsigned *dest;
     if (bank & ~1U) return 1;
     if (Spu_ValidateSampleHeader(cursor)) return -1;
     /* Header words: payload size, first instrument, exclusive end.
      * An encoded end of zero denotes instrument 256. */
     cursor += 0x14;
-    size = *(unsigned *)cursor;
+    size = Pe1_ReadLe32(cursor);
     cursor += 4;
-    start = *(unsigned *)cursor;
+    start = Pe1_ReadLe32(cursor);
     cursor += 4;
-    count = *(unsigned *)cursor;
+    count = Pe1_ReadLe32(cursor);
     if (!count) count = 256;
     count -= start;
     /* The 0x40-byte header is followed by 0x40-byte instrument records. */
@@ -618,13 +604,7 @@ int Spu_UploadStreamBlockB(unsigned bank, unsigned char *cursor)
     address = bank << 10;
     cache.instrument = g_AkaoStreamInstrumentCacheB;
     cache.word = address + cache.word;
-    dest = cache.words;
-    size = count << 4;
-    do {
-        --size;
-        *dest++ = *(unsigned *)instruments;
-        instruments += 4;
-    } while (size);
+    Akao_LoadInstruments(cache.instrument, instruments, count);
     return 0;
 }
 
@@ -1624,7 +1604,7 @@ void Akao_ProcessVoiceQueue(void)
   primary = g_AkaoVoiceUpdateFlags;
   if (primary & 0x80)
   {
-    short volume = ((short *) &g_AkaoCurTrack->volume)[1];
+    short volume = (short)(g_AkaoCurTrack->volume >> 16);
     SpuSetReverbModeDepth(volume, volume);
     g_AkaoVoiceUpdateFlags &= ~0x80;
   }

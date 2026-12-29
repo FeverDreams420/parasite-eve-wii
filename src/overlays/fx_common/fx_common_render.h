@@ -1,6 +1,7 @@
 #ifndef FX_COMMON_RENDER_H
 #define FX_COMMON_RENDER_H
 
+#include "pe1/byte_order.h"
 #include "fx_common.h"
 
 typedef GteShortVector FxCommonVector;
@@ -17,8 +18,11 @@ struct FxCommonPolyResource {
 typedef union FxCommonUv {
     u16 packed;
     struct {
-        u8 u;
-        u8 v;
+#if PE1_BIG_ENDIAN
+        u8 v, u;
+#else
+        u8 u, v;
+#endif
     } components;
 } FxCommonUv;
 typedef struct FxCommonRenderScratchpad {
@@ -38,17 +42,13 @@ typedef struct FxCommonFt4Packet {
     RenderNativeTag tag;
     u32 color;
     u32 xy0;
-    u16 uv0;
-    u16 clut;
+    PE1_GP0_HALVES(u16, uv0, clut);
     u32 xy1;
-    u16 uv1;
-    u16 tpage;
+    PE1_GP0_HALVES(u16, uv1, tpage);
     u32 xy2;
-    u16 uv2;
-    u16 pad0;
+    PE1_GP0_HALVES(u16, uv2, pad0);
     u32 xy3;
-    u16 uv3;
-    u16 pad1;
+    PE1_GP0_HALVES(u16, uv3, pad1);
 } FxCommonFt4Packet;
 
 typedef struct FxCommonTextureHeader {
@@ -60,23 +60,29 @@ typedef struct FxCommonFt3Packet {
     RenderNativeTag tag;
     u32 color;
     u32 xy0;
-    u16 uv0;
-    u16 clut;
+    PE1_GP0_HALVES(u16, uv0, clut);
     u32 xy1;
-    u16 uv1;
-    u16 tpage;
+    PE1_GP0_HALVES(u16, uv1, tpage);
     u32 xy2;
-    u16 uv2;
-    u16 pad;
+    PE1_GP0_HALVES(u16, uv2, pad);
 } FxCommonFt3Packet;
-PE1_STATIC_ASSERT(offsetof(FxCommonFt3Packet,uv2)==sizeof(RenderNativeTag)+24, fx_common_ft3_uv2);
+PE1_STATIC_ASSERT(offsetof(FxCommonFt3Packet,uv2)==sizeof(RenderNativeTag)+PE1_GP0_OFFSET(24, 2), fx_common_ft3_uv2);
 typedef struct FxCommonTextureSet {
+#if PE1_BIG_ENDIAN /* whole words are copied into packets */
+    u16 clut;
+    FxCommonUv uv0;
+    u16 tpage;
+    FxCommonUv uv1;
+    FxCommonUv uv3;
+    FxCommonUv uv2;
+#else
     FxCommonUv uv0;
     u16 clut;
     FxCommonUv uv1;
     u16 tpage;
     FxCommonUv uv2;
     FxCommonUv uv3;
+#endif
 } FxCommonTextureSet;
 typedef struct FxCommonTexturedQuad {
     u32 color;
@@ -95,8 +101,18 @@ typedef struct FxCommonGt3Packet {
 } FxCommonGt3Packet;
 typedef struct FxCommonGt4Packet {
     RenderNativeTag tag;
-    u32 color0, xy0, texture0, color1, xy1, texture1, color2, xy2, texture2, color3, xy3;
-    u16 uv3, pad;
+    u32 color0;
+    u32 xy0;
+    u32 texture0;
+    u32 color1;
+    u32 xy1;
+    u32 texture1;
+    u32 color2;
+    u32 xy2;
+    u32 texture2;
+    u32 color3;
+    u32 xy3;
+    PE1_GP0_HALVES(u16, uv3, pad);
 } FxCommonGt4Packet;
 typedef struct FxCommonF3Packet {
     RenderNativeTag tag;

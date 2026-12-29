@@ -1,6 +1,7 @@
 #ifndef PE1_RENDER_PACKETS_H
 #define PE1_RENDER_PACKETS_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 
 /* PsyZ native ordering-table entry and model packet prefix. */
@@ -23,8 +24,12 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderPacketTag, bytes.length) == 3,
  * The 24-bit view is the PSY-Q setRGB0 store that keeps the code byte. */
 typedef union RenderPacketColor {
     u32 word;
-    struct { u8 r, g, b, code; } bytes;
+    struct { PE1_GP0_BYTES(r, g, b, code); } bytes;
+#if PE1_BIG_ENDIAN
+    struct { u32 code : 8, rgb : 24; } fields;
+#else
     struct { u32 rgb : 24, code : 8; } fields;
+#endif
 } RenderPacketColor;
 
 PE1_STATIC_ASSERT(sizeof(RenderPacketColor) == 4, render_packet_color_size);
@@ -32,21 +37,16 @@ PE1_STATIC_ASSERT(sizeof(RenderPacketColor) == 4, render_packet_color_size);
 /* Variable-size textured sprite packet used by the glyph renderer. */
 typedef struct RenderSpritePacket {
     RenderNativeTag tag;
-    union {
-        u32 word;
-        struct {
-            u8 r, g, b, code;
-        } bytes;
-    } color;
-    u16 x, y;
-    u8 u, v;
-    u16 clut, width, height;
+    union { u32 word; struct { PE1_GP0_BYTES(r, g, b, code); } bytes; } color;
+    PE1_GP0_HALVES(u16, x, y);
+    PE1_GP0_UV(u, v, clut);
+    PE1_GP0_HALVES(u16, width, height);
 } RenderSpritePacket;
 
 PE1_STATIC_ASSERT(sizeof(RenderSpritePacket) == sizeof(RenderNativeTag) + 16, render_sprite_packet_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, x) == sizeof(RenderNativeTag) + 4, render_sprite_x_offset);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, clut) == sizeof(RenderNativeTag) + 10, render_sprite_clut_offset);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, width) == sizeof(RenderNativeTag) + 12, render_sprite_width_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, x) == sizeof(RenderNativeTag) + PE1_GP0_OFFSET(4, 2), render_sprite_x_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, clut) == sizeof(RenderNativeTag) + PE1_GP0_OFFSET(10, 2), render_sprite_clut_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RenderSpritePacket, width) == sizeof(RenderNativeTag) + PE1_GP0_OFFSET(12, 2), render_sprite_width_offset);
 
 /* Prefix of the buffer pointers initialized by Boot_InitMemoryLayout.
  * The active draw slot selects one of the two ordering/packet buffers.

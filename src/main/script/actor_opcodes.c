@@ -2,6 +2,7 @@
 #include "pe_state_node_types.h"
 #endif
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe_hooks.h"
 #include "pe1/akao.h"
 #include "pe1/akao/globals.h"
@@ -481,7 +482,7 @@ s32 Render_CameraStepAngleFade(s32 **arg0) {
         short distance;
 
         target = *arg0[0] & 0xFFF;
-        step = *(u16 *)arg0[1];
+        step = (u16)*arg0[1];
         if (current == target) {
             return 1;
         }
@@ -1217,11 +1218,9 @@ typedef struct AkaoArchiveSection {
 
 
 typedef struct AkaoAssetEntry {
-    u8 pad0[3];
-    u8 flags;
+    PE1_LOW_HIGH(u8 pad0[3], u8 flags);
     u32 data_offset;
-    u8 value8;
-    u8 pad9;
+    PE1_LOW_HIGH(u8 value8, u8 pad9);
     u16 id;
 } AkaoAssetEntry;
 

@@ -1,4 +1,5 @@
 #include "menu_memcard_image.h"
+#include "pe1/byte_order.h"
 #include "menu_memcard_screen.h"
 
 MemcardImageNode *g_MemcardFreeImageNodes, *g_MemcardPendingNodeTail, *g_MemcardPendingNodeHead;
@@ -508,5 +509,45 @@ void MenuCard_CreateImageGroup(void) {
             node->update = MenuCard_BlendRotatedImage;
             node->parameter = parameter;
         }
+    }
+}
+
+/* The title picture behind the load menu. */
+void MenuCard_DimBackground(u32 *destination) {
+    MemcardImage *image;
+    u32 *source;
+    s32 groupsRemaining;
+    u32 rgb0;
+    u32 rgb1;
+    u32 rgb2;
+    u32 prefix;
+    u32 packedColor;
+
+    image = (MemcardImage *)&g_MemcardImageBundle[*g_MemcardImageOffsets];
+    source = (u32 *)(image + 1);
+    groupsRemaining = (image->width * image->height) / 6;
+    /* Pack four RGB24 pixels into two dimmed RGB555 words.
+     * The inclusive last group is intentional: retail uses >= 0. */
+    if (groupsRemaining >= 0) {
+        do {
+            rgb0 = Pe1_ReadLe32(source++);
+            rgb1 = Pe1_ReadLe32(source++);
+            rgb2 = Pe1_ReadLe32(source++);
+            groupsRemaining -= 1;
+            prefix = ((rgb0 >> 3) & 0x1F);
+            prefix |= ((rgb0 >> 6) & 0x3E0);
+            prefix |= ((rgb0 >> 9) & 0x7C00);
+            prefix |= ((rgb0 >> 0xB) & 0x1F0000);
+            prefix |= ((rgb1 << 0x12) & 0x03E00000);
+            packedColor = ((prefix | ((rgb1 << 0xF) & 0x7C000000)) >> 2) & 0x1CE71CE7;
+            Pe1_WriteLe32(destination++, packedColor);
+            prefix = ((rgb1 >> 0x13) & 0x1F);
+            prefix |= ((rgb1 >> 0x16) & 0x3E0);
+            prefix |= ((rgb2 << 7) & 0x7C00);
+            prefix |= ((rgb2 << 5) & 0x1F0000);
+            prefix |= ((rgb2 * 4) & 0x03E00000);
+            packedColor = ((prefix | ((rgb2 >> 1) & 0x7C000000)) >> 2) & 0x1CE71CE7;
+            Pe1_WriteLe32(destination++, packedColor);
+        } while (groupsRemaining >= 0);
     }
 }

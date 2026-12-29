@@ -8,6 +8,7 @@
  * read-only data; this unit is that object, compiled into each of them.
  */
 
+#include "pe1/byte_order.h"
 #include "pe1/gte.h"
 #include "pe1/geom_state.h"
 #include "pe1/room_line_burst.h"
@@ -179,7 +180,7 @@ int RoomEffect_LineBurstController(int mode, void *data, intptr_t argument) {
             line->b = state->color;
             gte_stszotz(&otz);
             if ((u32)(otz - 1) < 0xFFF) {
-                gte_stsxy3(&line->x0, &line->x1, &weight);
+                gte_stsxy3(PE1_GP0_WORD(line->x0), PE1_GP0_WORD(line->x1), &weight);
                 FieldFx_LinkBlendedPacket(&D_800B0E38.ordering[g_ActiveDrawSlot][otz], line, 1);
             }
         }

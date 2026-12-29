@@ -44,6 +44,7 @@ void MenuCard_CreateFadeImageNode(MemcardImageNode *node);
 void MenuCard_AttachFadePayload(MemcardImageNode *node);
 void MenuCard_StepFadeToImages(MemcardImageNode *node);
 void MenuCard_RedrawImageNodes(void);
+void MenuCard_DimBackground(u32 *destination);
 void MenuCard_HandleListInput(void);
 
 /* Memory card list screen input. */

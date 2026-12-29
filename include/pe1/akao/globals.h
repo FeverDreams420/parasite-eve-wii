@@ -19,7 +19,7 @@ extern volatile int g_AkaoSeqBusyFlags;
 extern struct CdlATV g_AkaoCdVolume;
 /* High byte of the global pitch depth word g_AkaoGlobalPitchDepth. */
 extern int g_AkaoGlobalPitchDepth;
-#define g_AkaoGlobalPitchScale (((unsigned char *)&g_AkaoGlobalPitchDepth)[2])
+#define g_AkaoGlobalPitchScale ((unsigned char)(g_AkaoGlobalPitchDepth >> 16))
 
 /* Global slides stepped every fourth tick: counters, 16.16 steps and the
  * integer half of the pitch accumulator g_AkaoCdInputVolumeAccum. */
@@ -36,7 +36,7 @@ typedef union AkaoCdInputAccumulator {
 } AkaoCdInputAccumulator;
 extern AkaoCdInputAccumulator g_AkaoCdInputAccumulator;
 #define g_AkaoCdInputVolumeAccum (g_AkaoCdInputAccumulator.value)
-#define g_AkaoCdInputVolume (g_AkaoCdInputAccumulator.halves[1])
+#define g_AkaoCdInputVolume (g_AkaoCdInputAccumulator.halves[PE1_HIGH_HALF_OFFSET / 2])
 
 /* Rolling timer-callback durations, newest first, and their sum. */
 extern s32 g_AkaoTimerDeltaHist0;

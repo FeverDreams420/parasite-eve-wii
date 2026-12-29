@@ -2,6 +2,7 @@
 #define PE1_SCENE_ASSETS_H
 
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/asset_table.h"
 #include "pe1/game_state.h"
 #include "pe1/pm.h"
@@ -11,9 +12,9 @@
 typedef PmCommand SceneAssetHandler;
 
 typedef struct SceneAssetRecord {
-    u8 reserved[7];
-    u8 handlerId;
-    u8 trailing[4];
+    u32 reserved;
+    PE1_LOW_HIGH(u8 offset[3], u8 handlerId);
+    u32 trailing;
 } SceneAssetRecord;
 
 typedef struct SceneAssetDirectory {
@@ -33,13 +34,12 @@ typedef struct SceneAssetDirectory {
 typedef struct SceneCdStreamRecord {
     u32 reserved;
     u32 offset; /* Low 24 bits: byte offset in the loaded blob. */
-    u8 cdIndex;
-    u8 reserved09;
+    PE1_LOW_HIGH(u8 cdIndex, u8 reserved09);
     u16 key;
 } SceneCdStreamRecord;
 
 PE1_STATIC_ASSERT(sizeof(SceneCdStreamRecord) == 12, scene_cd_stream_record_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneCdStreamRecord, cdIndex) == 8,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneCdStreamRecord, cdIndex) == 8 + PE1_BIG_ENDIAN,
                   scene_cd_stream_index_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneCdStreamRecord, key) == 10,
                   scene_cd_stream_key_offset);
@@ -78,8 +78,7 @@ typedef struct CdArchiveHeader {
 } CdArchiveHeader;
 
 typedef struct CdRange {
-    u8 _00[3];
-    u8 flags;
+    PE1_LOW_HIGH(u8 _00[3], u8 flags);
     u16 first;
     u16 last;
 } CdRange;
@@ -101,7 +100,7 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(CdArchiveHeader, range_info) == 0x24,
 
 
 PE1_STATIC_ASSERT(sizeof(CdRange) == 8, cd_range_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(CdRange, flags) == 3, cd_range_flags_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(CdRange, flags) == PE1_HIGH_BYTE_OFFSET, cd_range_flags_offset);
 
 
 
@@ -109,13 +108,13 @@ typedef struct SceneBankAssetRecord {
     u32 reserved;
     union {
         u32 offsetAndId;
-        struct { u8 offset[3]; u8 id; } bytes;
+        struct { PE1_LOW_HIGH(u8 offset[3], u8 id); } bytes;
     } source;
     u32 trailing;
 } SceneBankAssetRecord;
 
 PE1_STATIC_ASSERT(sizeof(SceneBankAssetRecord) == 12, scene_bank_asset_record_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneBankAssetRecord, source.bytes.id) == 7,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneBankAssetRecord, source.bytes.id) == 4 + PE1_HIGH_BYTE_OFFSET,
                   scene_bank_asset_id_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneAssetDirectory, bankRootEntries) == 0xC,
                   scene_bank_root_entries_offset);
@@ -156,7 +155,7 @@ static inline void *SceneAsset_ResolveOffset(void *base, unsigned int offset)
 
 typedef union TimUploadSource {
     u32 offsetAndHeight;
-    struct { u8 offset[3]; u8 height; } bytes;
+    struct { PE1_LOW_HIGH(u8 offset[3], u8 height); } bytes;
 } TimUploadSource;
 
 /* Each source word stores a 24-bit byte offset and an 8-bit height.
@@ -171,21 +170,21 @@ typedef struct TimUploadRecord {
 typedef struct TimPackedImage {
     union {
         u32 value;
-        struct { u8 reserved[3]; u8 type; } bytes;
+        struct { PE1_LOW_HIGH(u8 reserved[3], u8 type); } bytes;
     } key;
     TimUploadSource source;
     u32 geometry;
 } TimPackedImage;
 
 PE1_STATIC_ASSERT(sizeof(TimUploadRecord) == 20, scene_tim_upload_record_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(TimUploadRecord, image_source.bytes.height) == 7,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(TimUploadRecord, image_source.bytes.height) == 4 + PE1_HIGH_BYTE_OFFSET,
                   scene_tim_upload_image_height_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(TimUploadRecord, image_rectangle) == 8,
                   scene_tim_upload_image_rectangle_offset);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(TimUploadRecord, secondary_source.bytes.height) == 15,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(TimUploadRecord, secondary_source.bytes.height) == 12 + PE1_HIGH_BYTE_OFFSET,
                   scene_tim_upload_secondary_height_offset);
 PE1_STATIC_ASSERT(sizeof(TimPackedImage) == 12, scene_tim_packed_image_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(TimPackedImage, source.bytes.height) == 7,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(TimPackedImage, source.bytes.height) == 4 + PE1_HIGH_BYTE_OFFSET,
                   scene_tim_image_height_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(TimPackedImage, geometry) == 8,
                   scene_tim_image_geometry_offset);
@@ -200,7 +199,7 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneAssetDirectory, timEntries) == 0x28,
 
 
 PE1_STATIC_ASSERT(sizeof(SceneAssetRecord) == 12, scene_asset_record_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneAssetRecord, handlerId) == 7,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneAssetRecord, handlerId) == 4 + PE1_HIGH_BYTE_OFFSET,
                   scene_asset_handler_id_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(SceneAssetDirectory, entries) == 4,
                   scene_asset_directory_entries_offset);

@@ -1,13 +1,14 @@
 #ifndef PE1_FIXED_POINT_H
 #define PE1_FIXED_POINT_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 
-/* Signed 16.16 world coordinates, with the little-endian halfword view
+/* Signed 16.16 world coordinates, with the halfword view
  * used by the geometry and actor-rendering code. */
 typedef union Pe1Fixed16_16 {
     s32 fixed;
-    struct { u16 frac; s16 integer; } parts;
+    struct { PE1_LOW_HIGH(u16 frac, s16 integer); } parts;
 } Pe1Fixed16_16;
 
 /* FieldActor retains its scalar coordinate interface. Read the same
@@ -33,7 +34,7 @@ static inline s16 Pe1Fixed_IntegerHalf(const Pe1Fixed16_16 *value)
 }
 
 PE1_STATIC_ASSERT(sizeof(Pe1Fixed16_16) == 4, fixed_16_16_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1Fixed16_16, parts.integer) == 2,
+PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1Fixed16_16, parts.integer) == PE1_HIGH_HALF_OFFSET,
                   fixed_16_16_integer_offset);
 
 int Math_FixedDivide(int a, int b);

@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "pe1/geom_state.h"
 #include "common.h"
 u16 GetClut(int x, int y);
@@ -179,7 +180,7 @@ static void Render_LoadHdBackdrop(HdBackdropGroup *tiles,const char *suffix) {
         }
         if(!loaded){valid=0;break;}
         for(unsigned n=0;n<count*2;++n)
-            Psyz_GpuRegisterInterpolationBackgroundPair(&layer->packets[0][n].r,&layer->packets[1][n].r);
+            Psyz_GpuRegisterInterpolationBackgroundPair(PE1_GP0_FIELD(u8, layer->packets[0][n].r),PE1_GP0_FIELD(u8, layer->packets[1][n].r));
         layer->count=(unsigned)count;layer->key=key;layer->group=(unsigned)group;
         layer->left=l;layer->right=r;
         layer->entry_selector=kind==2 ? (unsigned)selector+1 : 0;
@@ -242,7 +243,7 @@ static void Render_LinkHdTiles(int slot,RenderNativeTag *ordering,HdBackdropGrou
             if(!layer->seam || !layer->seam[i])continue;
             shift=layer->seam[i]==1 ? 4 : -4;
         }
-        Psyz_GpuEnsureInterpolationBackgroundPair(&layer->packets[0][j].r,&layer->packets[1][j].r);
+        Psyz_GpuEnsureInterpolationBackgroundPair(PE1_GP0_FIELD(u8, layer->packets[0][j].r),PE1_GP0_FIELD(u8, layer->packets[1][j].r));
         RenderTilePacket *sprite=&layer->packets[slot][j];
         int x=layer->xy[i*2]+shift+(short)g_GeomState->out_disp_x;
         int y=layer->xy[i*2+1]+(short)g_GeomState->out_disp_y;
@@ -417,7 +418,7 @@ int Render_LoadMeshEntry(GeomEntry *entry, RenderTilePacket *buffer, void **end)
         atlas_key=Render_LoadHdEntryAtlas((unsigned)(entry-hd_entries));
     }
     for(unsigned i=0;i<count;++i)
-        Psyz_GpuRegisterInterpolationBackgroundPair(&buffer[i].r,&buffer[count+i].r);
+        Psyz_GpuRegisterInterpolationBackgroundPair(PE1_GP0_FIELD(u8, buffer[i].r),PE1_GP0_FIELD(u8, buffer[count+i].r));
     entry->u30.prim = buffer;
     /* The page pointer and disp_x are stored through pointers to the fields.
      * GCC 2.7 lets a load of a fixed scalar pass a structure field store, but
@@ -450,8 +451,8 @@ int Render_LoadMeshEntry(GeomEntry *entry, RenderTilePacket *buffer, void **end)
                 sprite->b = shade;
                 sprite->x = entry->disp_x + (*position >> 22);
                 sprite->y = entry->disp_y + ((*position >> 12) & 1023);
-                sprite->u = texture->bytes[4];
-                sprite->v = texture->bytes[3];
+                sprite->u = (u8)texture->words[1];
+                sprite->v = (u8)(texture->words[0] >> 24);
                 if (texture->words[1] & 0x10000000)
                     sprite->code |= 2;
                 else

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "pe1/byte_order.h"
 #include <string.h>
 #include "pe1/boot_display.h"
 #include "pe1/cdrom_buffers.h"
@@ -117,9 +118,9 @@ void BootDisplay_StepImageSprite(void) {
         s32 endOffset;
         char *base;
 
-        unsigned imageIndex=(u16)g_BootDisplayStateTimer;u16 words;
+        unsigned imageIndex=(u16)g_BootDisplayStateTimer;
         if(imageIndex>=31 || !g_BootDisplayCreditImages[imageIndex]){g_BootDisplayState=g_BootDisplayDone=-1;break;}
-        memcpy(&words,g_BootDisplayCreditImages[imageIndex],2);
+        u16 words=Pe1_ReadLe16(g_BootDisplayCreditImages[imageIndex]);
         if(!words || 4u+words*4u>0xa800){g_BootDisplayState=g_BootDisplayDone=-1;break;}
         DecDCTvlcSize2(words >> 2);
         startOffset = 0x38800;

@@ -1,3 +1,4 @@
+#include "pe1/archive_order.h"
 #include "pe1/cdrom.h"
 #include "pe_hooks.h"
 #include "pe1/game_state.h"
@@ -88,6 +89,7 @@ restart:
             return -1;
         }
         if (status != 0) return 1;
+        if (!SceneArchive_ToNative(state->scene_load_scratch, SCENE_SCRATCH_BYTES)) return -1;
         state->tim_load_state = 0x36;
         goto restart;
     case 0x36:

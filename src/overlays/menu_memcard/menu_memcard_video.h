@@ -1,7 +1,9 @@
 #ifndef MENU_MEMCARD_VIDEO_H
 #define MENU_MEMCARD_VIDEO_H
 
+#include <string.h>
 #include "common.h"
+#include "pe1/byte_order.h"
 #include "pe1/cdrom.h"
 #include "pe1/menu_memcard_display.h"
 #include "pe1/cdrom_buffers.h"
@@ -17,6 +19,18 @@
 #include "pe1/script_state.h"
 
 typedef StHEADER VideoFrame;
+/* The header at the start of each video sector. */
+static inline void MenuCard_ReadVideoHeader(VideoFrame *header, const u8 *sector) {
+    memcpy(header, sector, sizeof(*header));
+    header->id = Pe1_ReadLe16(&header->id);
+    header->type = Pe1_ReadLe16(&header->type);
+    header->secCount = Pe1_ReadLe16(&header->secCount);
+    header->nSectors = Pe1_ReadLe16(&header->nSectors);
+    header->frameCount = Pe1_ReadLe32(&header->frameCount);
+    header->frameSize = Pe1_ReadLe32(&header->frameSize);
+    header->width = Pe1_ReadLe16(&header->width);
+    header->height = Pe1_ReadLe16(&header->height);
+}
 /* One entry of a video table: file name, colour depth and playback layout. */
 typedef struct VideoEntry {
     char *name;            /* 0x00 file name appended to the directory */

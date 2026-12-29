@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_GLOW_LINE_H
 #define PE1_FIELD_GLOW_LINE_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_tile.h"
 #include "pe1/gte_types.h"
@@ -13,32 +14,28 @@
 
 /* PSY-Q LINE_G2. */
 typedef struct FieldLineG2Packet {
-    /* 0x00 */ RenderGpuTag tag;
-    /* 0x04 */ u8 r0, g0, b0, code;
-    /* 0x08 */ union { u32 xy0; struct { s16 x0, y0; }; };
-    /* 0x0C */ u8 r1, g1, b1, p1;
-    /* 0x10 */ union { u32 xy1; struct { s16 x1, y1; }; };
+    RenderGpuTag tag;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    union { u32 xy0; struct { PE1_GP0_HALVES(s16, x0, y0); }; };
+    PE1_GP0_BYTES(r1, g1, b1, p1);
+    union { u32 xy1; struct { PE1_GP0_HALVES(s16, x1, y1); }; };
 } FieldLineG2Packet;
 
 /* PSY-Q POLY_GT4. */
 typedef struct FieldGlowQuadPacket {
-    /* 0x00 */ RenderGpuTag tag;
-    /* 0x04 */ u8 r0, g0, b0, code;
-    /* 0x08 */ s16 x0, y0;
-    /* 0x0C */ u8 u0, v0;
-    /* 0x0E */ u16 clut;
-    /* 0x10 */ u8 r1, g1, b1, p1;
-    /* 0x14 */ s16 x1, y1;
-    /* 0x18 */ u8 u1, v1;
-    /* 0x1A */ u16 tpage;
-    /* 0x1C */ u8 r2, g2, b2, p2;
-    /* 0x20 */ s16 x2, y2;
-    /* 0x24 */ u8 u2, v2;
-    /* 0x26 */ u16 pad2;
-    /* 0x28 */ u8 r3, g3, b3, p3;
-    /* 0x2C */ s16 x3, y3;
-    /* 0x30 */ u8 u3, v3;
-    /* 0x32 */ u16 pad3;
+    RenderGpuTag tag;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_BYTES(r1, g1, b1, p1);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_UV(u1, v1, tpage);
+    PE1_GP0_BYTES(r2, g2, b2, p2);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_UV(u2, v2, pad2);
+    PE1_GP0_BYTES(r3, g3, b3, p3);
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_UV(u3, v3, pad3);
 } FieldGlowQuadPacket;
 
 PE1_STATIC_ASSERT(sizeof(FieldLineG2Packet) == ((sizeof(RenderGpuTag) + 16 + _Alignof(FieldLineG2Packet) - 1) / _Alignof(FieldLineG2Packet)) * _Alignof(FieldLineG2Packet), field_line_g2_size);

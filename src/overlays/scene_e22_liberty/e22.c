@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include <string.h>
 #include "pe1/fieldfx_task.h"
@@ -1596,7 +1597,7 @@ int SceneE22_TwistBeamCallback(int mode, void *state, intptr_t argument) {
             if (p->timer & 1) alpha = 0x80;
             u = ((p->heading.y & 1) << 6) + 0x80;
             v = 0xA0;
-            *(u32 *)&color = 0x808080;
+            *(u32 *)&color = PE1_COLOR_WORD(0x808080);
             {
                 RenderMatrixSlot *matrixSlot = &g_ViewMatrixSlot;
                 gte_ldrotmatrix(matrixSlot->value);
@@ -2001,7 +2002,7 @@ int SceneE22_QuakeBlast(int mode, void *state, intptr_t argument) {
         g_FieldFxSpriteParams.parameter0A = 0;
         g_FieldFxSpriteParams.depth = 0x29;
         if (fx->timer < 4) {
-            color.word = 0xFFFFFF;
+            color.word = PE1_COLOR_WORD(0xFFFFFF);
             FieldFx_DrawScreenTint((unsigned char *)&color.color, 0x6E, 2, 8);
         } else if (fx->timer < 6) {
             FieldFx_DrawScreenTint((unsigned char *)&flash, 0x80, 1, 8);

@@ -3,6 +3,7 @@
 #ifndef ROOM_LIB_H
 #define ROOM_LIB_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/pm_types.h"
 #include "pe1/field_actor.h"
@@ -130,8 +131,8 @@ typedef struct RoomLink {
     struct RoomLink *next, *prev;
     u8 type_id, sub_id, variant, last_frame;
     u16 step_height, stop_frame;
-    u16 anim_fraction, winLo;
-    u16 previous_fraction, winHi;
+    PE1_LOW_HIGH(u16 anim_fraction, u16 winLo);
+    PE1_LOW_HIGH(u16 previous_fraction, u16 winHi);
     s32 anim_step, move_factor;
     u16 field_sfx_id, h26;
     s32 pos[4];
@@ -180,7 +181,7 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, next) == PE1_OFFSETOF(FieldActor, next)
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, prev) == PE1_OFFSETOF(FieldActor, prev), room_link_native_prev);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, variant) == PE1_OFFSETOF(FieldActor, mode), room_link_native_variant);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, winLo) == PE1_OFFSETOF(FieldActor, anim.parts.integer), room_link_native_winLo);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, winHi) == PE1_OFFSETOF(FieldActor, anim_prev) + sizeof(u16), room_link_native_winHi);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, winHi) == PE1_OFFSETOF(FieldActor, anim_prev) + PE1_HIGH_HALF_OFFSET, room_link_native_winHi);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, h26) == PE1_OFFSETOF(FieldActor, move_speed), room_link_native_h26);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, pos) == PE1_OFFSETOF(FieldActor, pos_x), room_link_native_pos);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomLink, rotation) == PE1_OFFSETOF(FieldActor, rot_x), room_link_native_rotation);
@@ -391,8 +392,7 @@ typedef struct RoomLibHandlerDState {
     union {
         int word;                 /* 0x98: 16.16 progress */
         struct {
-            short fraction;
-            short whole;          /* 0x9A: reported state value */
+            PE1_LOW_HIGH(short fraction, short whole); /* 0x9A: reported state value */
         } half;
     } progress;
     short range[3];               /* 0x9C */

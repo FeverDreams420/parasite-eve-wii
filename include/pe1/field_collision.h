@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_COLLISION_H
 #define PE1_FIELD_COLLISION_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/collision_database.h"
 #include "pe1/floor_edge_point.h"
@@ -24,8 +25,7 @@ void Entity_UpdateAndRender(struct BattleEntity *actor);
 typedef union RampEdgeLength {
     s32 fixed;
     struct {
-        u16 fraction;
-        s16 integer;
+        PE1_LOW_HIGH(u16 fraction, s16 integer);
     } parts;
 } RampEdgeLength;
 
@@ -42,7 +42,7 @@ extern u16 g_FieldCollisionTriIndex;
 void Entity_SlideOnRamp(struct BattleEntity *entity);
 
 PE1_STATIC_ASSERT(sizeof(RampEdge) == 12, ramp_edge_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RampEdge, length.parts.integer) == 2, ramp_edge_length_offset);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RampEdge, length.parts.integer) == PE1_HIGH_HALF_OFFSET, ramp_edge_length_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RampEdge, directionX) == 4, ramp_edge_x_offset);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RampEdge, directionZ) == 8, ramp_edge_z_offset);
 

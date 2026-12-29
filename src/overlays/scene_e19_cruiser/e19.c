@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include <string.h>
 #include "pe1/field_actor.h"
@@ -2022,7 +2023,7 @@ int SceneE19_OrbitTrailParticleCallback(int mode, void *memory, intptr_t argumen
                 gte_ldrotmatrix(matrixSlot->value);
                 gte_ldtransmatrix(matrixSlot->value);
             }
-            *(u32 *)&color = 0x808080;
+            *(u32 *)&color = PE1_COLOR_WORD(0x808080);
             {
                 int tpage = g_FieldFxTpageTable[g_FieldFxTpageSlot3];
                 g_FieldFxSpriteParams.palette = 3;

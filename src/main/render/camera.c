@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/battle_runtime.h"
 #include "pe1/field_movement.h"
@@ -655,6 +656,7 @@ int Render_SetViewport(const s32 *position) {
     gte_ldv0(local.point);
     gte_rtps();
     gte_stsxy2(local.projected);
+    Pe1_SplitScreenXY(local.projected);
     screen_x = local.projected[0];
     screen_y = local.projected[1];
     {
@@ -920,6 +922,7 @@ int Render_UpdateScrollPosition(void *positionArg, int duration, int mode)
     gte_ldv0(&vector);
     gte_rtps();
     gte_stsxy2(projected);
+    Pe1_SplitScreenXY(projected);
     {
         GeomState *state = g_GeomState;
         GeomStateAddress table;

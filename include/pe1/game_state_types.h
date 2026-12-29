@@ -57,9 +57,9 @@ typedef struct Pe1PrimTag {
 /* Full-screen fade primitive pair drawn by the end-of-frame pass. */
 typedef struct Pe1FadeTile {
     Pe1PrimTag tag;
-    Pe1U8 r, g, b, code;
-    short x, y;
-    unsigned short w, h;
+    PE1_GP0_BYTES(r, g, b, code);
+    PE1_GP0_HALVES(short, x, y);
+    PE1_GP0_HALVES(unsigned short, w, h);
 } Pe1FadeTile;
 
 typedef struct Pe1FadeTpage {
@@ -189,7 +189,7 @@ PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1GameState, scene_object_tables) ==
                   PE1_OFFSETOF(Pe1GameState, sound_table_handles) + sizeof(void *), game_sound_scene_alias);
 PE1_STATIC_ASSERT(sizeof(Pe1SceneAudioState) == 16, scene_audio_state_size);
 PE1_STATIC_ASSERT(sizeof(Pe1PrimTag) == 2 * sizeof(uintptr_t), game_primitive_tag_size);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1FadeTile, r) == sizeof(Pe1PrimTag), game_fade_tile_size);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1FadeTile, r) == sizeof(Pe1PrimTag) + PE1_GP0_OFFSET(0, 1), game_fade_tile_size);
 PE1_STATIC_ASSERT(sizeof(Pe1FadeTpage) == 3 * sizeof(uintptr_t), game_fade_page_size);
 
 PE1_STATIC_ASSERT(PE1_OFFSETOF(Pe1GameState, render_buffers) == PE1_OFFSETOF(Pe1GameState, shared_buffers), game_render_ordering_alias);

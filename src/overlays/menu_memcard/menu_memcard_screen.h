@@ -1,6 +1,7 @@
 #ifndef MENU_MEMCARD_SCREEN_H
 #define MENU_MEMCARD_SCREEN_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/psyq_gpu.h"
 #include "pe1/render_packets.h"
@@ -23,11 +24,10 @@ PE1_STATIC_ASSERT(sizeof(((MemcardScreenBuffer *)0)->ordering) == 0x1000*sizeof(
 
 typedef struct MemcardSprite {
     RenderNativeTag tag;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    s16 w, h;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_HALVES(s16, w, h);
 } MemcardSprite;
 PE1_STATIC_ASSERT(sizeof(MemcardSprite) == sizeof(RenderNativeTag) + 16,
                   memcard_sprite_native_size);

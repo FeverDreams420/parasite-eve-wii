@@ -1,3 +1,4 @@
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/gpu_image.h"
 #include "pe1/gte.h"
@@ -326,7 +327,7 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                 var_t6 = (u8 *)&var_t3->vertices[2];
                 var_t5 = (u8 *)&var_t3->vertices[1];
                 var_t4 = &var_t3->vertices[0];
-                triangleUv2Cursor = &trianglePacketCursor->uv2;
+                triangleUv2Cursor = PE1_GP0_FIELD(u16, trianglePacketCursor->uv2);
                 do {
                     gte_ldvxy0_precise(var_t4);
                     gte_ldvz0_precise(var_t4);
@@ -395,7 +396,7 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         gte_ldvxy2_precise(triangleNamedInput2);
                         gte_ldvz2_precise(triangleNamedInput2);
                         gte_rtpt_padded();
-                        triangleTexture = &((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0];
+                        triangleTexture = &((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0];
                         sp->midpointUv[4].components.u =
                             ((triangleTexture->uv0.components.u) +
                              (triangleTexture->uv2.components.u)) >>
@@ -447,12 +448,12 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                             sp->midpointScreenCoordinates[2];
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->xy2 =
                             sp->midpointScreenCoordinates[4];
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv0);
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv1);
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv1));
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0 =
-                            (((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            (((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[0]
                                       .uv0.packed);
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1 =
@@ -470,14 +471,14 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                             *triangleScreen1Address;
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->xy2 =
                             sp->midpointScreenCoordinates[3];
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv0);
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv1);
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv1));
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0 =
                             sp->midpointUv[2].packed;
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1 =
-                            (((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            (((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[0]
                                       .uv1.packed);
                         ++trianglePacketCursor;
@@ -494,10 +495,10 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                             sp->midpointScreenCoordinates[3];
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->xy2 =
                             sp->midpointScreenCoordinates[4];
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv0);
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv1);
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv1));
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0 =
                             sp->midpointUv[2].packed;
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1 =
@@ -515,14 +516,14 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                             *triangleScreen2Address;
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->xy2 =
                             *triangleMidpointScreen4Address;
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv0);
-                        *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                            *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv1);
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                            *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv1));
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0 =
                             (sp->midpointUv[3].packed);
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1 =
-                            (((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            (((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[0]
                                       .uv2.packed);
                         var_v0 = sp->midpointUv[4].packed;
@@ -539,38 +540,38 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         ((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->color = var_t3->color;
                         temp_v1_9 = sp->orderingDepth;
                         if (temp_v1_9 < 0x1FE) {
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[0]
-                                      .uv0);
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                                      .uv0));
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[0]
-                                      .uv1);
+                                      .uv1));
                             var_v0 =
-                                ((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[0].uv2.packed;
+                                ((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[0].uv2.packed;
                         } else if (temp_v1_9 >= 0x2BD) {
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[2]
-                                      .uv0);
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                                      .uv0));
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[2]
-                                      .uv1);
+                                      .uv1));
                             var_v0 =
-                                ((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[2].uv2.packed;
+                                ((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[2].uv2.packed;
                         } else {
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv0)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[1]
-                                      .uv0);
-                            *((s32 *)&((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1) =
-                                *((s32 *)&((FxCommonTexturedTriangle *)(var_a3 - 24))
+                                      .uv0));
+                            *((s32 *)PE1_GP0_WORD(((FxCommonFt3Packet *)((u8 *)triangleUv2Cursor - offsetof(FxCommonFt3Packet, uv2)))->uv1)) =
+                                *((s32 *)PE1_GP0_WORD(((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))
                                       ->textures[1]
-                                      .uv1);
+                                      .uv1));
                             var_v0 =
-                                ((FxCommonTexturedTriangle *)(var_a3 - 24))->textures[1].uv2.packed;
+                                ((FxCommonTexturedTriangle *)(var_a3 - offsetof(FxCommonTexturedTriangle, textures[1].uv2)))->textures[1].uv2.packed;
                         }
                     }
                     *triangleUv2Cursor = var_v0;
@@ -608,7 +609,7 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
             var_s5 = (u8 *)&var_fp->vertices[2];
             var_s3 = (u8 *)&var_fp->vertices[1];
             var_s2 = (u8 *)&var_fp->vertices[0];
-            quadUv3Cursor = &var_t1_2->uv3;
+            quadUv3Cursor = PE1_GP0_FIELD(u16, var_t1_2->uv3);
             do {
                 gte_ldvxy0_precise_keep(var_s2, quadVertex3);
                 gte_ldvz0_precise(var_s2);
@@ -642,54 +643,54 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                 if (temp_a0 >= 0x1F5) {
                     u32 *quadGteScreen2;
                     if (temp_a0 < 0x1FE) {
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[0]
-                                  .uv0);
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                                  .uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[0]
-                                  .uv1);
+                                  .uv1));
                         ((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv2 =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[0]
                                 .uv2.packed;
                         *quadUv3Cursor =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[0]
                                 .uv3.packed;
                     } else if (temp_a0 >= 0x2BD) {
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[2]
-                                  .uv0);
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                                  .uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[2]
-                                  .uv1);
+                                  .uv1));
                         ((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv2 =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[2]
                                 .uv2.packed;
                         *quadUv3Cursor =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[2]
                                 .uv3.packed;
                     } else {
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv0)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[1]
-                                  .uv0);
-                        *((s32 *)&((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1) =
-                            *((u32 *)&((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                                  .uv0));
+                        *((s32 *)PE1_GP0_WORD(((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv1)) =
+                            *((u32 *)PE1_GP0_WORD(((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                   ->textures[1]
-                                  .uv1);
+                                  .uv1));
                         ((FxCommonFt4Packet *)((u8 *)quadUv3Cursor - offsetof(FxCommonFt4Packet, uv3)))->uv2 =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[1]
                                 .uv2.packed;
                         *quadUv3Cursor =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                 ->textures[1]
                                 .uv3.packed;
                     }
@@ -879,9 +880,9 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         quadPacket0->xy2 = sp->midpointScreenCoordinates[1];
                         quadPacket0->xy3 = sp->midpointScreenCoordinates[2];
                         quadPacket0->tpage =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))->textures[0].tpage;
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))->textures[0].tpage;
                         quadPacket0->clut =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))->textures[0].clut;
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))->textures[0].clut;
                         quadPacket0->uv0 = quadUv0->packed;
                         quadPacket0->uv1 = sp->midpointUv[0].packed;
                         quadPacket0->uv2 = sp->midpointUv[1].packed;
@@ -901,10 +902,10 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         quadPacket1->xy1 = sp->screenCoordinates[1];
                         quadPacket1->xy2 = *midpointScreen2Address;
                         quadPacket1->xy3 = sp->midpointScreenCoordinates[3];
-                        quadPacket1->tpage = ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        quadPacket1->tpage = ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                                  ->textures[0]
                                                  .tpage;
-                        quadPacket1->clut = ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        quadPacket1->clut = ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                                 ->textures[0]
                                                 .clut;
                         quadPacket1->uv0 = sp->midpointUv[0].packed;
@@ -925,11 +926,11 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         quadPacket2->xy1 = sp->midpointScreenCoordinates[2];
                         quadPacket2->xy2 = *quadScreenValueAddress;
                         quadPacket2->xy3 = sp->midpointScreenCoordinates[4];
-                        quadPacket2->tpage = ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                        quadPacket2->tpage = ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                                  ->textures[0]
                                                  .tpage;
                         quadPacket2->clut =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))->textures[0].clut;
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))->textures[0].clut;
                         quadPacket2->uv0 = sp->midpointUv[1].packed;
                         quadPacket2->uv1 = sp->midpointUv[2].packed;
                         quadPacket2->uv2 = quadUv2->packed;
@@ -949,8 +950,8 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         quadPacket3->xy2 = sp->midpointScreenCoordinates[4];
                         quadPacket3->xy3 = sp->screenCoordinates[3];
                         quadPacket3->tpage =
-                            ((FxCommonTexturedQuad *)(quadTextureCursor - 6))->textures[0].tpage;
-                        quadPacket3->clut = ((FxCommonTexturedQuad *)(quadTextureCursor - 6))
+                            ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))->textures[0].tpage;
+                        quadPacket3->clut = ((FxCommonTexturedQuad *)(quadTextureCursor - offsetof(FxCommonTexturedQuad, textures[0].clut)))
                                                 ->textures[0]
                                                 .clut;
                         quadPacket3->uv0 = sp->midpointUv[2].packed;
@@ -1020,11 +1021,11 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         ((FxCommonGt3Packet *)(var_s1 - offsetof(FxCommonGt3Packet, color2)))->xy2 =
                             sp->screenCoordinates[2];
                         ((FxCommonGt3Packet *)(var_s1 - offsetof(FxCommonGt3Packet, color2)))->texture0 = *(
-                            (u32 *)&((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv0);
+                            PE1_GP0_WORD(((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv0));
                         ((FxCommonGt3Packet *)(var_s1 - offsetof(FxCommonGt3Packet, color2)))->texture1 = *(
-                            (u32 *)&((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv1);
+                            PE1_GP0_WORD(((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv1));
                         ((FxCommonGt3Packet *)(var_s1 - offsetof(FxCommonGt3Packet, color2)))->texture2 = *(
-                            (u32 *)&((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv2);
+                            PE1_GP0_WORD(((FxCommonColoredTexturedTriangle *)(var_s2 - 8))->texture.uv2));
                         transientCursor = gt3Cursor;
                         ((FxCommonGt3Packet *)(var_s1 - offsetof(FxCommonGt3Packet, color2)))->color0 =
                             *((u32 *)&transientCursor->colors[0]);
@@ -1101,19 +1102,19 @@ void FxCommon_DrawPolyResource(void *context, FxCommonPolyResource *resource) {
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->color0 =
                             *((u32 *)&transientCursor->colors[0]);
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->color1 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->colors[1]);
+                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->colors[1]);
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->color2 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->colors[2]);
+                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->colors[2]);
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->color3 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->colors[3]);
+                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->colors[3]);
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->texture0 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->texture.uv0);
+                            *((u32 *)PE1_GP0_WORD(((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->texture.uv0));
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->texture1 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->texture.uv1);
+                            *((u32 *)PE1_GP0_WORD(((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->texture.uv1));
                         ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->texture2 =
-                            *((u32 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->texture.uv2);
-                        *((u16 *)&((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->uv3) =
-                            *((u16 *)&((FxCommonColoredTexturedQuad *)(var_s2 - 26))->texture.uv3);
+                            *((u32 *)PE1_GP0_WORD(((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->texture.uv2));
+                        *PE1_GP0_FIELD(u16, ((FxCommonGt4Packet *)(var_s1 - offsetof(FxCommonGt4Packet, uv3)))->uv3) =
+                            *((u16 *)&((FxCommonColoredTexturedQuad *)(var_s2 - offsetof(FxCommonColoredTexturedQuad, texture.uv3)))->texture.uv3);
                         var_s1 += sizeof(FxCommonGt4Packet);
                         FX_COMMON_LINK_PACKET((FxCommonGt4Packet *)var_s3);
                         var_s3 += sizeof(FxCommonGt4Packet);
@@ -1340,7 +1341,7 @@ void FxCommon_DrawModel(void *context, FxCommonPolyModel *model, int index)
                 *(u32 *)&ft4Packet->uv0 = ft4->uv0;
                 *(u32 *)&ft4Packet->uv1 = ft4->uv1;
                 *(u32 *)&ft4Packet->uv2 = ft4->uv23.word;
-                *(u16 *)&ft4Packet->u3 = ft4->uv23.halves.uv3;
+                *PE1_GP0_LOW_HALF(ft4Packet->u3) = ft4->uv23.halves.uv3;
                 FX_COMMON_LINK_PACKET(ft4Packet);
                 ft4Packet++;
             }
@@ -1405,7 +1406,7 @@ void FxCommon_DrawModel(void *context, FxCommonPolyModel *model, int index)
                 *(u32 *)&gt4Packet->uv0 = gt4->uv0;
                 *(u32 *)&gt4Packet->uv1 = gt4->uv1;
                 *(u32 *)&gt4Packet->uv2 = gt4->uv23.word;
-                *(u16 *)&gt4Packet->u3 = gt4->uv23.halves.uv3;
+                *PE1_GP0_LOW_HALF(gt4Packet->u3) = gt4->uv23.halves.uv3;
                 FX_COMMON_LINK_PACKET(gt4Packet);
                 gt4Packet++;
             }
@@ -1627,7 +1628,7 @@ void FxCommon_DrawModelTinted(void *context, FxCommonPolyModel *model, int index
                 *(u32 *)&ft4Packet->uv0 = ft4->uv0;
                 *(u32 *)&ft4Packet->uv1 = ft4->uv1;
                 *(u32 *)&ft4Packet->uv2 = ft4->uv23.word;
-                *(u16 *)&ft4Packet->u3 = ft4->uv23.halves.uv3;
+                *PE1_GP0_LOW_HALF(ft4Packet->u3) = ft4->uv23.halves.uv3;
                 FX_COMMON_LINK_PACKET(ft4Packet);
                 ft4Packet++;
             }
@@ -1655,7 +1656,7 @@ void FxCommon_DrawModelTinted(void *context, FxCommonPolyModel *model, int index
                 gt3Packet->rgb0.r = g_FxCommonFlatColor[0];
                 gt3Packet->rgb0.g = g_FxCommonFlatColor[1];
                 gt3Packet->rgb0.b = g_FxCommonFlatColor[2];
-                *(u32 *)&gt3Packet->rgb2 = *(u32 *)&gt3Packet->rgb1 = *(u32 *)g_FxCommonFlatColor;
+                *(u32 *)&gt3Packet->rgb2 = *(u32 *)&gt3Packet->rgb1 = Pe1_ReadLe32(g_FxCommonFlatColor);
                 *(u32 *)&gt3Packet->uv0 = gt3->uv0;
                 *(u32 *)&gt3Packet->uv1 = gt3->uv1;
                 *(u32 *)&gt3Packet->uv2 = gt3->uv2;
@@ -1690,11 +1691,11 @@ void FxCommon_DrawModelTinted(void *context, FxCommonPolyModel *model, int index
                 gt4Packet->rgb0.g = g_FxCommonFlatColor[1];
                 gt4Packet->rgb0.b = g_FxCommonFlatColor[2];
                 *(u32 *)&gt4Packet->rgb3 = *(u32 *)&gt4Packet->rgb2 = *(u32 *)&gt4Packet->rgb1 =
-                    *(u32 *)g_FxCommonFlatColor;
+                    Pe1_ReadLe32(g_FxCommonFlatColor);
                 *(u32 *)&gt4Packet->uv0 = gt4->uv0;
                 *(u32 *)&gt4Packet->uv1 = gt4->uv1;
                 *(u32 *)&gt4Packet->uv2 = gt4->uv23.word;
-                *(u16 *)&gt4Packet->u3 = gt4->uv23.halves.uv3;
+                *PE1_GP0_LOW_HALF(gt4Packet->u3) = gt4->uv23.halves.uv3;
                 FX_COMMON_LINK_PACKET(gt4Packet);
                 gt4Packet++;
             }
@@ -1878,7 +1879,7 @@ void FxCommon_DrawModelFlat(void *context, FxCommonPolyModel *model, int index)
             *(u32 *)&ft4Packet->uv0 = ft4->uv0;
             *(u32 *)&ft4Packet->uv1 = ft4->uv1;
             *(u32 *)&ft4Packet->uv2 = ft4->uv23.word;
-            *(u16 *)&ft4Packet->u3 = ft4->uv23.halves.uv3;
+            *PE1_GP0_LOW_HALF(ft4Packet->u3) = ft4->uv23.halves.uv3;
             FX_COMMON_LINK_PACKET(ft4Packet);
             ft4Packet++;
         }
@@ -1931,7 +1932,7 @@ void FxCommon_DrawModelFlat(void *context, FxCommonPolyModel *model, int index)
             *(u32 *)&gt4Packet->uv0 = gt4->uv0;
             *(u32 *)&gt4Packet->uv1 = gt4->uv1;
             *(u32 *)&gt4Packet->uv2 = gt4->uv23.word;
-            *(u16 *)&gt4Packet->u3 = gt4->uv23.halves.uv3;
+            *PE1_GP0_LOW_HALF(gt4Packet->u3) = gt4->uv23.halves.uv3;
             FX_COMMON_LINK_PACKET(gt4Packet);
             gt4Packet++;
         }

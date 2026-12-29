@@ -1,6 +1,7 @@
 #ifndef PE1_ROOM_SPARK_H
 #define PE1_ROOM_SPARK_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/akao_send.h"
 #include "pe1/asset_find.h"
@@ -131,8 +132,7 @@ typedef struct RoomSparkActor {
 typedef union RoomSparkCoord {
     s32 word;
     struct {
-        int fraction : 16;
-        int integer : 16;
+        PE1_LOW_HIGH(int fraction : 16, int integer : 16);
     } part;
 } RoomSparkCoord;
 

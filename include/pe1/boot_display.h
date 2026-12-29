@@ -1,6 +1,7 @@
 #ifndef PE1_BOOT_DISPLAY_H
 #define PE1_BOOT_DISPLAY_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/cdrom.h"
 #include "pe1/pe_image.h"
@@ -27,17 +28,10 @@ typedef struct {
 
 typedef struct {
     RenderNativeTag tag;
-    u8 r0;
-    u8 g0;
-    u8 b0;
-    u8 code;
-    u16 x0;
-    u16 y0;
-    u8 u0;
-    u8 v0;
-    u16 clut;
-    u16 w;
-    u16 h;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(u16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_HALVES(u16, w, h);
 } BootDisplaySpritePrim;
 
 typedef struct {

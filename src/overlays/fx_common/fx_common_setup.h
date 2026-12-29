@@ -1,6 +1,7 @@
 #ifndef FX_COMMON_SETUP_H
 #define FX_COMMON_SETUP_H
 
+#include "pe1/byte_order.h"
 #include "pe1/boot_services.h"
 #include "pe1/field_bg_load.h"
 #include "pe1/game_state.h"
@@ -68,29 +69,25 @@ extern FxCommonDrawModePacket g_FxCommonDrawModes2[2];
  * to its label and two textured label halves. */
 typedef struct FxCommonLinePacket {
     RenderNativeTag tag;
-    u8 r, g, b, code;
+    PE1_GP0_BYTES(r, g, b, code);
     u32 xy0;
     u32 xy1;
 } FxCommonLinePacket;
 
 typedef struct FxCommonMarkerQuad {
     RenderNativeTag tag;
-    u8 r0, g0, b0, code;
-    s16 x0, y0;
-    u8 u0, v0;
-    u16 clut;
-    u8 r1, g1, b1, pad13;
-    s16 x1, y1;
-    u8 u1, v1;
-    u16 tpage;
-    u8 r2, g2, b2, pad1F;
-    s16 x2, y2;
-    u8 u2, v2;
-    u16 pad26;
-    u8 r3, g3, b3, pad2B;
-    s16 x3, y3;
-    u8 u3, v3;
-    u16 pad32;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_BYTES(r1, g1, b1, pad13);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_UV(u1, v1, tpage);
+    PE1_GP0_BYTES(r2, g2, b2, pad1F);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_UV(u2, v2, pad26);
+    PE1_GP0_BYTES(r3, g3, b3, pad2B);
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_UV(u3, v3, pad32);
 } FxCommonMarkerQuad;
 
 PE1_STATIC_ASSERT(offsetof(FxCommonLinePacket,xy0) == sizeof(RenderNativeTag)+4, fx_common_line_xy0);

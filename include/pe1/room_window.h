@@ -1,6 +1,7 @@
 #ifndef PE1_ROOM_WINDOW_H
 #define PE1_ROOM_WINDOW_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/field_actor.h"
 #include "pe1/field_vector_math.h"
@@ -16,8 +17,7 @@
 typedef union RoomWindowFixed {
     s32 value;
     struct {
-        u16 fraction;
-        s16 integer;
+        PE1_LOW_HIGH(u16 fraction, s16 integer);
     } part;
 } RoomWindowFixed;
 
@@ -46,8 +46,7 @@ typedef struct RoomWindowAnchor {
     u8 frameCount;                /* 0x0F */
     u8 pad10[0x4];
     s32 speed;                    /* 0x14 */
-    u8 pad18[0x2];
-    u16 frame;                    /* 0x1A */
+    PE1_LOW_HIGH(u8 pad18[2], u16 frame); /* 0x1A */
     u8 pad1C[0xC];
     s32 pos[3];                   /* 0x28 */
     u8 pad34[0x6];
@@ -138,7 +137,7 @@ typedef struct RoomWindowScratch {
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowFlags, state) == PE1_OFFSETOF(FieldActorState, action_state), window_marker_native_state);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, frameCount) == PE1_OFFSETOF(FieldActor, action), window_anchor_native_count);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, speed) == PE1_OFFSETOF(FieldActor, anim), window_anchor_native_speed);
-PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, frame) == PE1_OFFSETOF(FieldActor, anim_prev) + sizeof(u16), window_anchor_native_frame);
+PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, frame) == PE1_OFFSETOF(FieldActor, anim_prev) + PE1_HIGH_HALF_OFFSET, window_anchor_native_frame);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, pos) == PE1_OFFSETOF(FieldActor, pos_x), window_anchor_native_pos);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowAnchor, yaw) == PE1_OFFSETOF(FieldActor, rot_y), window_anchor_native_yaw);
 PE1_STATIC_ASSERT(PE1_OFFSETOF(RoomWindowActor, flags) == PE1_OFFSETOF(FieldActor, flags), window_actor_native_flags);

@@ -16,11 +16,11 @@ GteVector *ApplyMatrixLV(const GteMatrix *matrix, const GteVector *v, GteVector 
     int zero = 0;
     GteVector *dst = out;
     const GteMatrixWords *m = (const GteMatrixWords *)matrix;
-    x = m->r11_r12;
-    y = m->r13_r21;
-    z = m->r22_r23;
-    hx = m->r31_r32;
-    hy = m->r33_pad;
+    x = Pe1_GteReadPair(&m->r11_r12);
+    y = Pe1_GteReadPair(&m->r13_r21);
+    z = Pe1_GteReadPair(&m->r22_r23);
+    hx = Pe1_GteReadPair(&m->r31_r32);
+    hy = Pe1_GteReadPair(&m->r33_pad);
     gte_ctc2_0(x);
     gte_ctc2_1(y);
     gte_ctc2_2(z);

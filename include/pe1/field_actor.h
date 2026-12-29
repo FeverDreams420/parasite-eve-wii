@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_ACTOR_H
 #define PE1_FIELD_ACTOR_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/fixed_point.h"
 #include "pe1/render_object.h"
@@ -21,7 +22,7 @@ typedef struct FieldActor {
     /* 0x012 */ unsigned short anim_frame_target; /* clamped target anim frame (Script_SetEntityAnimFrame) */
     /* 0x014 */ union {
         int fixed;                                /* current animation position, 16.16 */
-        struct { unsigned short fraction; unsigned short integer; } parts;
+        struct { PE1_LOW_HIGH(unsigned short fraction, unsigned short integer); } parts;
     } anim;
     /* 0x018 */ int anim_prev;                    /* previous animation position, 16.16 */
     /* 0x01C */ int anim_step;                    /* signed animation increment, 16.16 */
@@ -121,18 +122,20 @@ extern FieldActorCallbacks g_FieldActorTypeCallbacks[13];
 typedef union FieldActorPackedStatus {
     u32 raw;
     struct {
-        u32 field64 : 2;
-        u32 field65 : 2;
-        u32 field66 : 2;
-        u32 field67 : 2;
-        u32 field68 : 2;
-        u32 field69 : 2;
-        u32 field6a : 2;
-        u32 field6b : 2;
-        u32 field6c : 2;
-        u32 field6d : 1;
-        u32 field6e : 5;
-        u32 reserved : 8;
+        PE1_BITS(
+            u32 field64 : 2,
+            u32 field65 : 2,
+            u32 field66 : 2,
+            u32 field67 : 2,
+            u32 field68 : 2,
+            u32 field69 : 2,
+            u32 field6a : 2,
+            u32 field6b : 2,
+            u32 field6c : 2,
+            u32 field6d : 1,
+            u32 field6e : 5,
+            u32 reserved : 8
+        );
     } bits;
 } FieldActorPackedStatus;
 
@@ -140,11 +143,11 @@ struct FieldActorState {
     /* 0x00 */ unsigned int core_flags;
     /* 0x04 */ union {
         short value;
-        struct { signed char low; signed char high; } bytes;
+        struct { PE1_LOW_HIGH(signed char low, signed char high); } bytes;
     } id04;
     /* 0x06 */ union {
         short value;
-        struct { signed char low; signed char high; } bytes;
+        struct { PE1_LOW_HIGH(signed char low, signed char high); } bytes;
     } id06;
     /* 0x08 */ int progress;
     /* 0x0C */ short amount;

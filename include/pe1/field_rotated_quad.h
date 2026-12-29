@@ -1,6 +1,7 @@
 #ifndef PE1_FIELD_ROTATED_QUAD_H
 #define PE1_FIELD_ROTATED_QUAD_H
 
+#include "pe1/byte_order.h"
 #include "common.h"
 #include "pe1/gte_types.h"
 #include "pe1/psyq_gpu.h"
@@ -15,23 +16,19 @@
 /* Field offsets below describe the serialized payload; the native GPU tag
  * expands while the 48-byte command payload retains its original layout. */
 typedef struct FieldGt4Packet {
-    /* 0x00 */ RenderGpuTag tag;
-    /* 0x04 */ u8 r0, g0, b0, code;
-    /* 0x08 */ s16 x0, y0;
-    /* 0x0C */ u8 u0, v0;
-    /* 0x0E */ u16 clut;
-    /* 0x10 */ u8 r1, g1, b1, p1;
-    /* 0x14 */ s16 x1, y1;
-    /* 0x18 */ u8 u1, v1;
-    /* 0x1A */ u16 tpage;
-    /* 0x1C */ u8 r2, g2, b2, p2;
-    /* 0x20 */ s16 x2, y2;
-    /* 0x24 */ u8 u2, v2;
-    /* 0x26 */ u16 pad2;
-    /* 0x28 */ u8 r3, g3, b3, p3;
-    /* 0x2C */ s16 x3, y3;
-    /* 0x30 */ u8 u3, v3;
-    /* 0x32 */ u16 pad3;
+    RenderGpuTag tag;
+    PE1_GP0_BYTES(r0, g0, b0, code);
+    PE1_GP0_HALVES(s16, x0, y0);
+    PE1_GP0_UV(u0, v0, clut);
+    PE1_GP0_BYTES(r1, g1, b1, p1);
+    PE1_GP0_HALVES(s16, x1, y1);
+    PE1_GP0_UV(u1, v1, tpage);
+    PE1_GP0_BYTES(r2, g2, b2, p2);
+    PE1_GP0_HALVES(s16, x2, y2);
+    PE1_GP0_UV(u2, v2, pad2);
+    PE1_GP0_BYTES(r3, g3, b3, p3);
+    PE1_GP0_HALVES(s16, x3, y3);
+    PE1_GP0_UV(u3, v3, pad3);
 } FieldGt4Packet;
 
 PE1_STATIC_ASSERT(sizeof(FieldGt4Packet) == ((sizeof(RenderGpuTag) + 48 + _Alignof(FieldGt4Packet) - 1) / _Alignof(FieldGt4Packet)) * _Alignof(FieldGt4Packet), field_gt4_packet_size);

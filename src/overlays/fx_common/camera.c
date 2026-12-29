@@ -1,5 +1,6 @@
 #include "pe1/pe_image.h"
 #include "common.h"
+#include "pe1/archive_order.h"
 #include "pe1/cdrom.h"
 #include "pe1/game_state.h"
 #include "pe1/geom_state.h"
@@ -928,6 +929,8 @@ int FxCommon_LoadEffectSectors(void) {
     int ready;while((ready=CdRom_PollReady())!=0)if(ready<0)return -2;
     if(CdRom_ReadSectorsFromLba(models.lba,g_FxCommonModelTable,models.sectors)<0)return -3;
     while((ready=CdRom_PollReady())!=0)if(ready<0)return -4;
+    if (!CityPaths_ToNative(g_FxCommonTimTable, FX_COMMON_RESOURCE_BYTES) ||
+        !CityModels_ToNative(g_FxCommonModelTable, FX_COMMON_RESOURCE_BYTES)) return -6;
     return 0;
 }
 
