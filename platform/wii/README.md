@@ -28,7 +28,13 @@ full push runs.
 | Start, Select | Start, Z | +, - | +, - | +, - |
 | Settings menu | Z and Start | HOME | HOME | HOME |
 
-The menu has volume, picture and run settings, saved in `settings.txt` beside the disc image.
+Point the Remote at the TV on the title screen, in menus and at dialogue choices: a hand shows, the
+game's own cursor follows it and A picks what is under it. This works with or without a Nunchuk.
+A Remote alone is held upright while it points: A confirms, B cancels, 1 is Triangle and 2 is Square.
+Away from those screens it goes back to the sideways controls. The D-pad or stick hides the hand
+until the Remote is moved. Walking and choosing battle targets do not use the pointer.
+
+The menu has volume, picture, run and pointer settings, saved in `settings.txt` beside the disc image.
 
 ## Parts
 
@@ -47,6 +53,7 @@ Desktop-sized buffers are cut down under `#ifdef __wii__`.
 
 For test runs, `/apps/parasite-eve/pad.txt` replaces the controller: lines of `frame buttons`
 (decimal, then `WII_PAD_*` bits in hex), at most 64, each held until the next line's frame.
+Two more numbers point at the screen, in thousandths from its left and top.
 
 Discs whose text uses letters past the original 78, such as font patches, stop at the first such
 line, on every platform.

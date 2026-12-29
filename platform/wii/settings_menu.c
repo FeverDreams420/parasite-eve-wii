@@ -10,6 +10,7 @@ int Psyz_AudioSetOutputVolume(unsigned percent);
 
 static const char *const pictures[] = {"Sharp", "Smooth"};
 static const char *const shapes[] = {"Fill the screen", "4:3 on a widescreen TV"};
+static const char *const switches[] = {"Off", "On"};
 static struct {
     const char *key, *title;
     int value, low, high, step;
@@ -19,8 +20,9 @@ static struct {
     {"picture", "Picture", 0, 0, 1, 1, pictures},
     {"shape", "Picture shape", 0, 0, 1, 1, shapes},
     {"run", "Stick push needed to run", 85, 50, 100, 5, NULL},
+    {"pointer", "Wii Remote pointer", 1, 0, 1, 1, switches},
 };
-enum { VOLUME, PICTURE, SHAPE, RUN, SETTINGS, RESUME = SETTINGS, QUIT, ROWS };
+enum { VOLUME, PICTURE, SHAPE, RUN, POINTER, SETTINGS, RESUME = SETTINGS, QUIT, ROWS };
 
 static char settings_path[128];
 
@@ -28,6 +30,7 @@ static void Apply(void) {
     Psyz_AudioSetOutputVolume((unsigned)settings[VOLUME].value);
     Wii_SetPicture(settings[PICTURE].value, settings[SHAPE].value);
     g_FieldAnalogRunThreshold = (unsigned)settings[RUN].value;
+    Wii_SetPointer(settings[POINTER].value);
 }
 
 static void Save(void) {
@@ -37,16 +40,27 @@ static void Save(void) {
     fclose(file);
 }
 
+static int Line(int row) { return 6 + row * 2 + (row >= SETTINGS); }
+
 static void Draw(int row, int quitting) {
     printf("\x1b[2J\x1b[3;4HPARASITE EVE - SETTINGS");
     for (int i = 0; i < ROWS; ++i) {
-        printf("\x1b[%d;4H%c ", 6 + i * 2 + (i >= SETTINGS), i == row ? '>' : ' ');
+        printf("\x1b[%d;4H%c ", Line(i), i == row ? '>' : ' ');
         if (i == RESUME) printf("Back to the game");
         else if (i == QUIT) printf(quitting ? "Quit: press again. Unsaved progress is lost!" : "Quit");
         else if (settings[i].names) printf("%-26s< %s >", settings[i].title, settings[i].names[settings[i].value]);
         else printf("%-26s< %d%% >", settings[i].title, settings[i].value);
     }
     printf("\x1b[21;4HUp/Down: choose    Left/Right: change    HOME: back to the game");
+}
+
+/* The row pointed at, or -1. The console's text starts at line 20 of 480, 16 to a row. */
+static int PointedRow(const WiiPad *pad) {
+    int y = (int)(pad->point_y * 480) - 20;
+    for (int i = 0; pad->pointing && i < ROWS; ++i) {
+        if (abs(y - Line(i) * 16) < 16) return i;
+    }
+    return -1;
 }
 
 static void Run(void) {
@@ -57,7 +71,14 @@ static void Run(void) {
     Wii_ShowConsole();
     while (open) {
         Wii_WaitVBlank();
+        Wii_WantPointer(1);
         Wii_ReadInput(&pad);
+        int pointed = PointedRow(&pad);
+        if (pointed >= 0 && pointed != row) {
+            row = pointed;
+            quitting = 0;
+            Draw(row, quitting);
+        }
         if (pad.stick_y > 60) pad.buttons |= WII_PAD_UP;
         if (pad.stick_y < -60) pad.buttons |= WII_PAD_DOWN;
         if (pad.stick_x > 60) pad.buttons |= WII_PAD_RIGHT;

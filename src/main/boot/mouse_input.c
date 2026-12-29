@@ -483,6 +483,29 @@ static unsigned Mouse_ClickButtons(const MouseClick *click) {
     }
 }
 
+#ifdef __wii__
+void Wii_WantPointer(int wanted);
+int Wii_ReadPointer(int *x, int *y, int *clicked);
+
+/* The Wii Remote is the mouse where there is something to point at; elsewhere its A
+ * button stays the controller's. */
+static void Mouse_ReadPointer(void) {
+    int x, y, clicked;
+    Wii_WantPointer(Mouse_FocusedList() != NULL ||
+                    (s_mouse.choice.count > 0 && s_mouse.frame - s_mouse.choice.frame <= 2) ||
+                    (s_mouse.title && s_mouse.frame - s_mouse.title <= 2));
+    if (!Wii_ReadPointer(&x, &y, &clicked)) {
+        return;
+    }
+    if (clicked || !s_mouse.known || abs(x - s_mouse.x) > 1 || abs(y - s_mouse.y) > 1) {
+        Mouse_At(x, y); /* smaller moves are the hand shaking */
+    }
+    if (clicked) {
+        Mouse_Enqueue(x, y, MOUSE_LEFT);
+    }
+}
+#endif
+
 unsigned Mouse_FrameButtons(void) {
     /* A game held still (the F1 or Esc panel open, a load) had the mouse
      * pointing at something else: drop what came meanwhile. */
@@ -494,6 +517,9 @@ unsigned Mouse_FrameButtons(void) {
     if (!++s_mouse.frame) {
         s_mouse.frame = 1; /* 0 stays "never" for the title and choice frames */
     }
+#ifdef __wii__
+    Mouse_ReadPointer();
+#endif
     if (s_mouse.moved && s_mouse.known) {
         s_mouse.moved = 0;
         if (!s_mouse.hold) {

@@ -6,6 +6,8 @@ compiled for the Wii. It is unofficial, and built on version 0.18.1 of the
 [its PsyZ fork](https://github.com/khasinski/parasite-eve-psyz) by khasinski and contributors.
 Please report Wii problems here, not to them.
 
+![Aya's menu with the Wii Remote pointer](docs/images/wii-pointer.png)
+
 **This is an early test version. Save often, in more than one slot.**
 
 ## What you need
