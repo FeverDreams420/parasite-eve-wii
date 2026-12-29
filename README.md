@@ -51,8 +51,22 @@ format as the PC version, and original PlayStation saves load too.
 | Loading PlayStation saves | Tested in the Dolphin emulator |
 | Battles | Tested in Dolphin, with shortened fights |
 | Writing and replacing a save | Tested in Dolphin |
-| Boss fights, disc 2, a full playthrough | **Not tested yet** |
+| Swapping to disc 2 | Tested in Dolphin; automatic when `disc2.bin` is on the card |
+| Boss fights | 15 of 19 tested in Dolphin, see below |
+| A full playthrough, the bonus Chrysler Building | **Not tested yet** |
 | Japanese discs, mods | Not tested on Wii |
+
+### Boss fights
+
+These started, played and ended without a crash in Dolphin. The tests used a level 32 save, kept
+Aya's HP topped up and cut the boss's HP to finish the longer fights, so they do not show that the
+difficulty is right.
+
+- **Work:** Eve (Day 1 and the carriage), sewer Alligator (Day 1), Giant Dogman, Sheeva, Hospital
+  Spawn, Giant Slime, Giant Spider, Crab, Triceratops, Tyrannosaur, the final Eve at the Statue of
+  Liberty, and all three Ultimate Being fights
+- **Not tested yet:** Central Park Worm, sewer Alligator (Day 5), Centipede, and the first Eve fight
+  at the Statue of Liberty. Their rooms load, but the test did not start the fights.
 
 ## If something goes wrong
 
