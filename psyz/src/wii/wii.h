@@ -23,6 +23,8 @@ enum {
 typedef struct {
     unsigned buttons;
     int stick_x, stick_y, c_x, c_y; // about -127..127, up and right positive
+    int pointing;         // a Wii Remote points at the screen, at
+    float point_x, point_y; // 0..1 from the left and top
 } WiiPad;
 
 // Video, pads, console and storage. Nonzero when an SD card or USB drive mounted.
@@ -37,6 +39,16 @@ void Wii_ShowConsole(void);
 void Wii_VideoInit(void* video_mode, void* console); // from Wii_PlatformInit
 void Wii_ReadPad(WiiPad* out);
 void Wii_ReadInput(WiiPad* out); // Wii_ReadPad, or the pad script when there is one
+// Pointer. The game asks for it on every frame of a screen that can use it; it goes
+// away by itself soon after the last call. While it is shown, A is a click there
+// instead of a button.
+void Wii_SetPointer(int enabled); // the setting
+void Wii_WantPointer(int wanted);
+int Wii_PointerWanted(void);
+int Wii_PointerShown(float* x, float* y); // 0..1 on the screen
+// The point in pixels of the picture shown last. Returns 0 when there is no pointer.
+int Wii_ReadPointer(int* x, int* y, int* clicked);
+int Wii_ScreenToPicture(float sx, float sy, int* x, int* y);
 // HOME runs this between two frames, with sound and the PS1 clock stopped.
 void Wii_SetMenu(void (*menu)(void));
 int Wii_RunMenu(void); // if HOME was pressed; returns the retraces it lasted

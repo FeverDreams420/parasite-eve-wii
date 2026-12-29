@@ -22,6 +22,10 @@
 #define IRQ_THREAD_PRIORITY 80
 #define IRQ_THREAD_STACK 0x8000
 
+#define POINTER_W 640
+#define POINTER_H 480
+#define POINTER_LOST 30 // reads without the sensor bar until the Remote is held sideways again
+
 static GXRModeObj* video_mode;
 static void* console_fb;
 static volatile int quit_requested;
@@ -51,6 +55,8 @@ int Wii_PlatformInit(void) {
     VIDEO_Init();
     PAD_Init();
     WPAD_Init();
+    WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
+    WPAD_SetVRes(WPAD_CHAN_0, POINTER_W, POINTER_H);
     WPAD_SetPowerButtonCallback(OnRemotePower);
     SYS_SetResetCallback(OnReset);
     SYS_SetPowerCallback(OnPower);
@@ -123,6 +129,14 @@ static const ButtonMap sideways_map[] = {
     {WPAD_BUTTON_A, WII_PAD_Y},      {WPAD_BUTTON_B, WII_PAD_X},
     {WPAD_BUTTON_PLUS, WII_PAD_START}, {WPAD_BUTTON_MINUS, WII_PAD_Z},
     {WPAD_BUTTON_HOME, WII_PAD_HOME}, {0, 0}};
+// A Remote alone, pointed at a menu.
+static const ButtonMap pointing_map[] = {
+    {WPAD_BUTTON_UP, WII_PAD_UP},     {WPAD_BUTTON_DOWN, WII_PAD_DOWN},
+    {WPAD_BUTTON_LEFT, WII_PAD_LEFT}, {WPAD_BUTTON_RIGHT, WII_PAD_RIGHT},
+    {WPAD_BUTTON_A, WII_PAD_A},       {WPAD_BUTTON_B, WII_PAD_B},
+    {WPAD_BUTTON_1, WII_PAD_Y},       {WPAD_BUTTON_2, WII_PAD_X},
+    {WPAD_BUTTON_PLUS, WII_PAD_START}, {WPAD_BUTTON_MINUS, WII_PAD_Z},
+    {WPAD_BUTTON_HOME, WII_PAD_HOME}, {0, 0}};
 static const ButtonMap nunchuk_map[] = {
     {WPAD_BUTTON_UP, WII_PAD_UP},     {WPAD_BUTTON_DOWN, WII_PAD_DOWN},
     {WPAD_BUTTON_LEFT, WII_PAD_LEFT}, {WPAD_BUTTON_RIGHT, WII_PAD_RIGHT},
@@ -160,7 +174,20 @@ static void AddStick(const joystick_t* stick, int* x, int* y) {
 }
 
 static void AddRemote(WiiPad* out, const WPADData* data) {
-    const ButtonMap* map = sideways_map;
+    static bool upright;
+    static int unseen = POINTER_LOST;
+    if (data->ir.valid) {
+        unseen = 0;
+        out->pointing = 1;
+        out->point_x = data->ir.x / POINTER_W;
+        out->point_y = data->ir.y / POINTER_H;
+    } else if (unseen < POINTER_LOST) {
+        unseen++;
+    }
+    if (!data->btns_h) { // a held button keeps its meaning
+        upright = Wii_PointerWanted() && unseen < POINTER_LOST;
+    }
+    const ButtonMap* map = upright ? pointing_map : sideways_map;
     if (data->exp.type == WPAD_EXP_NUNCHUK) {
         map = nunchuk_map;
         AddStick(&data->exp.nunchuk.js, &out->stick_x, &out->stick_y);
@@ -190,6 +217,7 @@ void Wii_ReadPad(WiiPad* out) {
     out->c_x = FullRange(PAD_SubStickX(0));
     out->c_y = FullRange(PAD_SubStickY(0));
 
+    out->pointing = 0;
     u32 type;
     WPAD_ScanPads();
     if (WPAD_Probe(0, &type) == WPAD_ERR_NONE) {

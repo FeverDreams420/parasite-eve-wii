@@ -17,6 +17,65 @@ static void *console_fb, *frames[2];
 static u8* texture;
 static int next_frame;
 static bool ready, failed, smooth_picture, narrow_picture;
+static f32 shown_left, shown_top; // the borders of the picture shown last
+static int shown_w, shown_h;
+
+#define CURSOR_SIZE 16
+#define CURSOR_TIP 5 // of 16 from the left
+static u16 cursor[CURSOR_SIZE * CURSOR_SIZE] ATTRIBUTE_ALIGN(32);
+static const char cursor_shape[CURSOR_SIZE][CURSOR_SIZE + 1] = {
+    "    ##          ", "   #..#         ",
+    "   #..#         ", "   #..#         ",
+    "   #..###       ", "   #..#..###    ",
+    "   #..#..#..##  ", " ###..#..#..#.# ",
+    "#..#..#..#..#.# ", "#...........#.# ",
+    "#.............# ", " #............# ",
+    "  #...........# ", "  #..........#  ",
+    "   #.........#  ", "   ###########  ",
+};
+
+static void MakeCursor(void) {
+    u16* out = cursor;
+    for (int ty = 0; ty < CURSOR_SIZE; ty += 4) {
+        for (int tx = 0; tx < CURSOR_SIZE; tx += 4) {
+            for (int i = 0; i < 16; i++) {
+                char c = cursor_shape[ty + i / 4][tx + i % 4];
+                *out++ = c == '.' ? 0xFFFF : c == '#' ? 0x8000 : 0;
+            }
+        }
+    }
+    DCFlushRange(cursor, sizeof(cursor));
+}
+
+static void DrawCursor(void) {
+    GXTexObj object;
+    float x, y;
+    if (!Wii_PointerShown(&x, &y)) {
+        return;
+    }
+    x -= CURSOR_TIP * 2.0f / 640; // the fingertip is the point
+    f32 right = x + CURSOR_SIZE * 2.0f / 640, bottom = y + CURSOR_SIZE * 2.0f / 480;
+    GX_InitTexObj(&object, cursor, CURSOR_SIZE, CURSOR_SIZE, GX_TF_RGB5A3, GX_CLAMP,
+                  GX_CLAMP, GX_FALSE);
+    GX_InitTexObjFilterMode(&object, GX_NEAR, GX_NEAR);
+    GX_LoadTexObj(&object, GX_TEXMAP0);
+    GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
+    GX_Position2f32(x, y); GX_TexCoord2f32(0, 0);
+    GX_Position2f32(right, y); GX_TexCoord2f32(1, 0);
+    GX_Position2f32(right, bottom); GX_TexCoord2f32(1, 1);
+    GX_Position2f32(x, bottom); GX_TexCoord2f32(0, 1);
+    GX_End();
+}
+
+int Wii_ScreenToPicture(float sx, float sy, int* x, int* y) {
+    if (!shown_w || !shown_h) {
+        return 0;
+    }
+    // Rounded down: a point in the left or top border is outside the picture.
+    *x = (int)((sx - shown_left) / (1 - 2 * shown_left) * shown_w + 1000) - 1000;
+    *y = (int)((sy - shown_top) / (1 - 2 * shown_top) * shown_h + 1000) - 1000;
+    return 1;
+}
 
 void Wii_SetPicture(int smooth, int narrow) {
     smooth_picture = smooth != 0;
@@ -38,6 +97,7 @@ static bool StartGx(void) {
         return false;
     }
     memset(fifo, 0, FIFO_SIZE);
+    MakeCursor();
     for (int i = 0; i < 2; i++) {
         DCInvalidateRange(frames[i], VIDEO_GetFrameBufferSize(mode));
         frames[i] = MEM_K0_TO_K1(frames[i]);
@@ -60,6 +120,7 @@ static bool StartGx(void) {
     GX_SetCullMode(GX_CULL_NONE);
     GX_SetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GX_SetAlphaUpdate(GX_FALSE);
+    GX_SetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_ALWAYS, 0); // around the cursor
     GX_SetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ZERO, GX_LO_CLEAR);
 
     GX_ClearVtxDesc();
@@ -153,6 +214,10 @@ void Wii_ShowPicture(const unsigned char* vram, int x, int y, int w, int h, int 
         bool exact = mode->efbHeight == 480 && lines >= 400 && lines <= 480;
         f32 top = exact ? (480 - lines) / 960.0f : 0;
         f32 left = narrow_picture ? 0.125f : 0;
+        shown_left = left;
+        shown_top = top;
+        shown_w = w;
+        shown_h = h;
         if (exact && mode->fbWidth % w == 0 && !smooth_picture && !narrow_picture) {
             GX_InitTexObjFilterMode(&object, GX_NEAR, GX_NEAR);
         }
@@ -164,6 +229,7 @@ void Wii_ShowPicture(const unsigned char* vram, int x, int y, int w, int h, int 
         GX_Position2f32(1 - left, 1 - top); GX_TexCoord2f32(s, t);
         GX_Position2f32(left, 1 - top); GX_TexCoord2f32(0, t);
         GX_End();
+        DrawCursor();
     }
     GX_CopyDisp(frames[next_frame], GX_TRUE);
     GX_DrawDone();
