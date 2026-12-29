@@ -220,6 +220,30 @@ typedef struct {
 #define OT_TYPE u_long
 #endif
 
+#ifdef __psyz
+#include <psyz/platform.h>
+#endif
+
+/* A primitive is a list of native 32-bit GP0 words: the command in bits 24-31,
+ * x in the low half, u in the low byte. Code fills it by field and by whole
+ * word (GTE results), so on big-endian hosts the fields inside each word are
+ * declared in reverse. */
+#ifdef PLATFORM_BE
+#define PSYZ_GP0_BYTES(a, b, c, d) u_char d, c, b, a
+#define PSYZ_GP0_HALVES(type, a, b) type b, a
+#define PSYZ_GP0_UV(u, v, half) u_short half; u_char v, u
+#else
+#define PSYZ_GP0_BYTES(a, b, c, d) u_char a, b, c, d
+#define PSYZ_GP0_HALVES(type, a, b) type a, b
+#define PSYZ_GP0_UV(u, v, half) u_char u, v; u_short half
+#endif
+/* Start of the GP0 word that holds a field, for whole-word access. */
+#define PSYZ_GP0_WORD(field)                                                   \
+    ((unsigned int*)((char*)&(field) - ((size_t)&(field) & 3)))
+/* Two halves as one GP0 word. */
+#define PSYZ_GP0_PAIR(lo, hi)                                                  \
+    ((u_long)((unsigned int)(u_short)(lo) | (unsigned int)(u_short)(hi) << 16))
+
 typedef struct {
 #ifndef __psyz
     unsigned addr : 24;
@@ -228,11 +252,11 @@ typedef struct {
     u_long addr;
     u_long len;
 #endif
-    u_char r0, g0, b0, code;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
 } P_TAG;
 
 typedef struct {
-    u_char r0, g0, b0, code;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
 } P_CODE;
 
 typedef struct {
@@ -242,285 +266,206 @@ typedef struct {
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short x1, y1;
-    short x2, y2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_HALVES(short, x2, y2);
 } POLY_F3; // 0x20
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char u0, v0;
-    u_short clut;
-    short x1, y1;
-    u_char u1, v1;
-    u_short tpage;
-    short x2, y2;
-    u_char u2, v2;
-    u_short pad1;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_UV(u1, v1, tpage);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_UV(u2, v2, pad1);
 } POLY_FT3; // 0x24
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short x1, y1;
-    short x2, y2;
-    short x3, y3;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_HALVES(short, x3, y3);
 } POLY_F4; // 0x28
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char u0, v0;
-    u_short clut;
-    short x1, y1;
-    u_char u1, v1;
-    u_short tpage;
-    short x2, y2;
-    u_char u2, v2;
-    u_short pad1;
-    short x3, y3;
-    u_char u3, v3;
-    u_short pad2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_UV(u1, v1, tpage);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_UV(u2, v2, pad1);
+    PSYZ_GP0_HALVES(short, x3, y3);
+    PSYZ_GP0_UV(u3, v3, pad2);
 } POLY_FT4; // 0x2C
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char r1, g1, b1, pad1;
-    short x1, y1;
-    u_char r2, g2, b2, pad2;
-    short x2, y2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_BYTES(r1, g1, b1, pad1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_BYTES(r2, g2, b2, pad2);
+    PSYZ_GP0_HALVES(short, x2, y2);
 } POLY_G3; // 0x30
 
 typedef struct {
     O_TAG;
-    u_char r0;
-    u_char g0;
-    u_char b0;
-    u_char code;
-    short x0;
-    short y0;
-    u_char u0;
-    u_char v0;
-    u_short clut;
-    u_char r1;
-    u_char g1;
-    u_char b1;
-    u_char p1;
-    short x1;
-    short y1;
-    u_char u1;
-    u_char v1;
-    u_short tpage;
-    u_char r2;
-    u_char g2;
-    u_char b2;
-    u_char p2;
-    short x2;
-    short y2;
-    u_char u2;
-    u_char v2;
-    u_short pad2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
+    PSYZ_GP0_BYTES(r1, g1, b1, p1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_UV(u1, v1, tpage);
+    PSYZ_GP0_BYTES(r2, g2, b2, p2);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_UV(u2, v2, pad2);
 } POLY_GT3; // 0x34
 
 typedef struct {
     O_TAG;
-    u_char r0;
-    u_char g0;
-    u_char b0;
-    u_char code;
-    short x0;
-    short y0;
-    u_char r1;
-    u_char g1;
-    u_char b1;
-    u_char pad1;
-    short x1;
-    short y1;
-    u_char r2;
-    u_char g2;
-    u_char b2;
-    u_char pad2;
-    short x2;
-    short y2;
-    u_char r3;
-    u_char g3;
-    u_char b3;
-    u_char pad3;
-    short x3;
-    short y3;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_BYTES(r1, g1, b1, pad1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_BYTES(r2, g2, b2, pad2);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_BYTES(r3, g3, b3, pad3);
+    PSYZ_GP0_HALVES(short, x3, y3);
 } POLY_G4; // 0x38
 
 typedef struct {
     O_TAG;
-    u_char r0;
-    u_char g0;
-    u_char b0;
-    u_char code;
-    short x0;
-    short y0;
-    u_char u0;
-    u_char v0;
-    u_short clut;
-    u_char r1;
-    u_char g1;
-    u_char b1;
-    u_char p1;
-    short x1;
-    short y1;
-    u_char u1;
-    u_char v1;
-    u_short tpage;
-    u_char r2;
-    u_char g2;
-    u_char b2;
-    u_char p2;
-    short x2;
-    short y2;
-    u_char u2;
-    u_char v2;
-    u_short pad2;
-    u_char r3;
-    u_char g3;
-    u_char b3;
-    u_char p3;
-    short x3;
-    short y3;
-    u_char u3;
-    u_char v3;
-    u_short pad3;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
+    PSYZ_GP0_BYTES(r1, g1, b1, p1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_UV(u1, v1, tpage);
+    PSYZ_GP0_BYTES(r2, g2, b2, p2);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_UV(u2, v2, pad2);
+    PSYZ_GP0_BYTES(r3, g3, b3, p3);
+    PSYZ_GP0_HALVES(short, x3, y3);
+    PSYZ_GP0_UV(u3, v3, pad3);
 } POLY_GT4; // 0x3C
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short x1, y1;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, x1, y1);
 } LINE_F2; // 0x40
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short x1, y1;
-    short x2, y2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_HALVES(short, x2, y2);
     u_long pad;
 } LINE_F3; // 0x48
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short x1, y1;
-    short x2, y2;
-    short x3, y3;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_HALVES(short, x3, y3);
     u_long pad;
 } LINE_F4; // 0x4C
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char r1, g1, b1, p1;
-    short x1, y1;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_BYTES(r1, g1, b1, p1);
+    PSYZ_GP0_HALVES(short, x1, y1);
 } LINE_G2; // 0x50
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char r1, g1, b1, p1;
-    short x1, y1;
-    u_char r2, g2, b2, p2;
-    short x2, y2;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_BYTES(r1, g1, b1, p1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_BYTES(r2, g2, b2, p2);
+    PSYZ_GP0_HALVES(short, x2, y2);
     u_long pad;
 } LINE_G3; // 0x58
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char r1, g1, b1, p1;
-    short x1, y1;
-    u_char r2, g2, b2, p2;
-    short x2, y2;
-    u_char r3, g3, b3, p3;
-    short x3, y3;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_BYTES(r1, g1, b1, p1);
+    PSYZ_GP0_HALVES(short, x1, y1);
+    PSYZ_GP0_BYTES(r2, g2, b2, p2);
+    PSYZ_GP0_HALVES(short, x2, y2);
+    PSYZ_GP0_BYTES(r3, g3, b3, p3);
+    PSYZ_GP0_HALVES(short, x3, y3);
     u_long pad;
 } LINE_G4; // 0x5C
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short w, h;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, w, h);
 } TILE; // 0x60
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    short w, h;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_HALVES(short, w, h);
 } BLK_FILL;
 
 typedef struct {
     O_TAG;
-    u_char r0;
-    u_char g0;
-    u_char b0;
-    u_char code;
-    short x0;
-    short y0;
-    u_char u0;
-    u_char v0;
-    u_short clut;
-    short w;
-    short h;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
+    PSYZ_GP0_HALVES(short, w, h);
 } SPRT; // 0x64
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
 } TILE_1; // 0x68
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
 } TILE_8; // 0x70
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
-    u_char u0, v0;
-    u_short clut;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
 } SPRT_8; // 0x74
 
 typedef struct {
     O_TAG;
-    u_char r0, g0, b0, code;
-    short x0, y0;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
 } TILE_16; // 0x78
 
 typedef struct {
     O_TAG;
-    u_char r0;
-    u_char g0;
-    u_char b0;
-    u_char code;
-    short x0;
-    short y0;
-    u_char u0;
-    u_char v0;
-    u_short clut;
+    PSYZ_GP0_BYTES(r0, g0, b0, code);
+    PSYZ_GP0_HALVES(short, x0, y0);
+    PSYZ_GP0_UV(u0, v0, clut);
 } SPRT_16; // 0x7C
 
 /*

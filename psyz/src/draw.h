@@ -9,6 +9,18 @@
 // https://psx-spx.consoledev.net/graphicsprocessingunitgpu
 
 typedef struct {
+#ifdef PLATFORM_BE // bit 0 is declared last
+    u_long : 18;
+    u_long tex_flip_y : 1;
+    u_long tex_flip_x : 1;
+    u_long tex_y_extra_vram : 1;
+    u_long dfe : 1;    // 0: drawing to display area is blocked, 1: is permitted
+    u_long dither : 1; // 0: disable dither on 16-bit, 1: it is permitted
+    u_long bpp : 2;    // this might be wrong? flipped with semi_transparency?
+    u_long semi_transparency : 2;
+    u_long tex_y : 1;
+    u_long tex_x : 4;
+#else
     u_long tex_x : 4;
     u_long tex_y : 1;
     u_long semi_transparency : 2;
@@ -18,10 +30,21 @@ typedef struct {
     u_long tex_y_extra_vram : 1;
     u_long tex_flip_x : 1;
     u_long tex_flip_y : 1;
+#endif
 } ParamDrawTexpageMode;
 
 // https://psx-spx.consoledev.net/graphicsprocessingunitgpu/#gp108h-display-mode
 typedef struct {
+#ifdef PLATFORM_BE // bit 0 is declared last
+    unsigned int : 24;
+    unsigned int reversed : 1;                  // 0=Off, 1=On
+    unsigned int horizontal_resolution_368 : 1; // 0=256/320/512/640, 1=368
+    unsigned int interlaced : 1;                // 0=Off, 1=On
+    unsigned int rgb24 : 1;                     // 0=15bit, 1=24bit
+    unsigned int pal : 1;                       // 0=NTSC/60Hz, 1=PAL/50Hz
+    unsigned int vertical_resolution : 1;       // 0=240p, 1=480i
+    unsigned int horizontal_resolution : 2;     // 0=256, 1=320, 2=512, 3=640
+#else
     unsigned int horizontal_resolution : 2;     // 0=256, 1=320, 2=512, 3=640
     unsigned int vertical_resolution : 1;       // 0=240p, 1=480i
     unsigned int pal : 1;                       // 0=NTSC/60Hz, 1=PAL/50Hz
@@ -30,6 +53,7 @@ typedef struct {
     unsigned int horizontal_resolution_368 : 1; // 0=256/320/512/640, 1=368
     unsigned int reversed : 1;                  // 0=Off, 1=On
     unsigned int : 24;
+#endif
 } DisplayMode;
 
 // Reset everything related to the drawing logic.

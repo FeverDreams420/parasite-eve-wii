@@ -481,6 +481,11 @@ static size_t cdda_pull_samples(short* buf, size_t max_frames) {
             if (nRead > 0) {
                 cd_buf_count = (int)(nRead / (N_CHANNELS * SAMPLE_SIZE));
                 cd_buf_pos = 0;
+#ifndef PLATFORM_LE
+                for (size_t i = 0; i < cd_buf_count * N_CHANNELS; i++) {
+                    cd_buf[i] = (s16)__builtin_bswap16((u16)cd_buf[i]);
+                }
+#endif
             } else {
                 DEBUGF("cd audio playback reached end of file");
                 is_playing = 0;

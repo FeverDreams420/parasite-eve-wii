@@ -2,22 +2,40 @@
 #include <libpress.h>
 #include <libetc.h>
 #include "libpress_private.h"
+#ifdef __psyz
+#include <psyz/platform.h>
+#endif
+
+/* The MDEC reads bytes and little-endian words, whatever the host's order. */
+#ifdef PLATFORM_BE
+#define LE16(x) ((u_short)((u_short)(x) >> 8 | (u_short)(x) << 8))
+#define LE32(x) ((u32)LE16((u32)(x) >> 16) | (u32)LE16((u32)(x) & 0xFFFF) << 16)
+#else
+#define LE16(x) (x)
+#define LE32(x) (x)
+#endif
 
 static u32 mdec_iq[] = {
-    0x40000001, 0x13101002, 0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B,
-    0x1B1B1A1A, 0x1D1D1D1B, 0x1D222222, 0x1B1B1D1D, 0x20201D1D, 0x26252222,
-    0x22232325, 0x28262623, 0x30302828, 0x38382E2E, 0x5345453A, 0x13101002,
-    0x16161310, 0x16161616, 0x1B1A181A, 0x1A1A1B1B, 0x1B1B1A1A, 0x1D1D1D1B,
-    0x1D222222, 0x1B1B1D1D, 0x20201D1D, 0x26252222, 0x22232325, 0x28262623,
-    0x30302828, 0x38382E2E, 0x5345453A};
+    LE32(0x40000001), LE32(0x13101002), LE32(0x16161310), LE32(0x16161616),
+    LE32(0x1B1A181A), LE32(0x1A1A1B1B), LE32(0x1B1B1A1A), LE32(0x1D1D1D1B),
+    LE32(0x1D222222), LE32(0x1B1B1D1D), LE32(0x20201D1D), LE32(0x26252222),
+    LE32(0x22232325), LE32(0x28262623), LE32(0x30302828), LE32(0x38382E2E),
+    LE32(0x5345453A), LE32(0x13101002), LE32(0x16161310), LE32(0x16161616),
+    LE32(0x1B1A181A), LE32(0x1A1A1B1B), LE32(0x1B1B1A1A), LE32(0x1D1D1D1B),
+    LE32(0x1D222222), LE32(0x1B1B1D1D), LE32(0x20201D1D), LE32(0x26252222),
+    LE32(0x22232325), LE32(0x28262623), LE32(0x30302828), LE32(0x38382E2E),
+    LE32(0x5345453A)};
 
 static u32 mdec_coef[] = {
-    0x60000000, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x5A825A82, 0x6A6D7D8A,
-    0x18F8471C, 0xB8E3E707, 0x82759592, 0x30FB7641, 0x89BECF04, 0xCF0489BE,
-    0x764130FB, 0xE7076A6D, 0xB8E38275, 0x7D8A471C, 0x959218F8, 0xA57D5A82,
-    0x5A82A57D, 0xA57D5A82, 0x5A82A57D, 0x8275471C, 0x6A6D18F8, 0xE7079592,
-    0xB8E37D8A, 0x89BE30FB, 0xCF047641, 0x7641CF04, 0x30FB89BE, 0xB8E318F8,
-    0x82756A6D, 0x95927D8A, 0xE707471C};
+    LE32(0x60000000), LE32(0x5A825A82), LE32(0x5A825A82), LE32(0x5A825A82),
+    LE32(0x5A825A82), LE32(0x6A6D7D8A), LE32(0x18F8471C), LE32(0xB8E3E707),
+    LE32(0x82759592), LE32(0x30FB7641), LE32(0x89BECF04), LE32(0xCF0489BE),
+    LE32(0x764130FB), LE32(0xE7076A6D), LE32(0xB8E38275), LE32(0x7D8A471C),
+    LE32(0x959218F8), LE32(0xA57D5A82), LE32(0x5A82A57D), LE32(0xA57D5A82),
+    LE32(0x5A82A57D), LE32(0x8275471C), LE32(0x6A6D18F8), LE32(0xE7079592),
+    LE32(0xB8E37D8A), LE32(0x89BE30FB), LE32(0xCF047641), LE32(0x7641CF04),
+    LE32(0x30FB89BE), LE32(0xB8E318F8), LE32(0x82756A6D), LE32(0x95927D8A),
+    LE32(0xE707471C)};
 
 #ifndef __psyz
 static u32 D_800BF848[] = {0x150E7350, 0x0040AE9C};
@@ -59,6 +77,10 @@ DECDCTENV* DecDCTGetEnv(DECDCTENV* env) {
     src = &mdec_coef[1];
     for (i = 31; i != -1; i--)
         *dst++ = *src++;
+#ifdef PLATFORM_BE
+    for (i = 0; i < 64; i++)
+        env->dct[i] = LE16(env->dct[i]);
+#endif
     return env;
 }
 DECDCTENV* DecDCTPutEnv(DECDCTENV* env) {
@@ -76,17 +98,17 @@ DECDCTENV* DecDCTPutEnv(DECDCTENV* env) {
     MDEC_in((u_long*)mdec_coef, 32);
     return env;
 }
-int DecDCTBufSize(u_long* bs) { return *(u_short*)bs; }
+int DecDCTBufSize(u_long* bs) { return LE16(*(u_short*)bs); }
 void DecDCTin(u_long* buf, int mode) {
     if (mode & 1)
-        *(u32*)buf &= ~0x08000000;
+        *(u32*)buf &= ~LE32(0x08000000);
     else
-        *(u32*)buf |= 0x08000000;
+        *(u32*)buf |= LE32(0x08000000);
     if (mode & 2)
-        *(u32*)buf |= 0x02000000;
+        *(u32*)buf |= LE32(0x02000000);
     else
-        *(u32*)buf &= ~0x02000000;
-    MDEC_in(buf, *(u_short*)buf);
+        *(u32*)buf &= ~LE32(0x02000000);
+    MDEC_in(buf, LE16(*(u_short*)buf));
 }
 void DecDCTout(u_long* buf, int size) { MDEC_out(buf, size); }
 int DecDCTinSync(int mode) {

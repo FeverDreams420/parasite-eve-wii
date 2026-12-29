@@ -153,8 +153,12 @@ static void GPU_read_image() { NOT_IMPLEMENTED; }
 
 static int queue_len = 0;
 static int gpu_dispatching = 0;
+#ifdef __wii__
+static u_long queue_buf[0x10000]; // no PC-side skins; a full queue is flushed
+#else
 static u_long queue_buf[0x100000]; /* PC-side skins send ~700k words a frame
                                       (was 0x4000) */
+#endif
 
 typedef struct {
     PsyzGpuCommandHandler handler;
@@ -457,8 +461,8 @@ static int psyz_clr(RECT* rect, u32 color) {
     setlen(&clear_cmd, 4);
     clear_cmd.code[0] = 0xE6000000; // mask bit setting
     clear_cmd.code[1] = (color & 0xFFFFFF) | 0x02000000;
-    clear_cmd.code[2] = (u_long) * (u32*)&rect->x;
-    clear_cmd.code[3] = (u_long) * (u32*)&rect->w;
+    clear_cmd.code[2] = PSYZ_GP0_PAIR(rect->x, rect->y);
+    clear_cmd.code[3] = PSYZ_GP0_PAIR(rect->w, rect->h);
 #else
     // Needs a sync so 0xE1 CMDs can update GPU_STATUS before it gets used.
     Psyz_GpuExeque();
@@ -466,8 +470,8 @@ static int psyz_clr(RECT* rect, u32 color) {
     clear_cmd.code[0] = 0xE6000000; // mask bit setting
     clear_cmd.code[1] = 0xE1000000 | GPU_STATUS & 0x7FF | (color >> 0x1F) << 10;
     clear_cmd.code[2] = (color & 0xFFFFFF) | 0x02000000;
-    clear_cmd.code[3] = (u_long) * (u32*)&rect->x;
-    clear_cmd.code[4] = (u_long) * (u32*)&rect->w;
+    clear_cmd.code[3] = PSYZ_GP0_PAIR(rect->x, rect->y);
+    clear_cmd.code[4] = PSYZ_GP0_PAIR(rect->w, rect->h);
 #endif
 
     termPrim(&clear_cmd);

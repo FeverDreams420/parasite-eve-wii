@@ -61,9 +61,9 @@ void SetDrawMove(DR_MOVE* p, RECT* rect, int x, int y) {
     setlen(p, len);
     p->code[0] = 0x01000000;
     p->code[1] = 0x80000000;
-    p->code[2] = *(int*)&rect->x;
+    p->code[2] = PSYZ_GP0_PAIR(rect->x, rect->y);
     p->code[3] = (y << 0x10) | (x & 0xFFFF);
-    p->code[4] = *(int*)&rect->w;
+    p->code[4] = PSYZ_GP0_PAIR(rect->w, rect->h);
 }
 
 void SetDrawLoad(DR_LOAD* p, RECT* rect) {
@@ -74,8 +74,8 @@ void SetDrawLoad(DR_LOAD* p, RECT* rect) {
     }
     setlen(p, len);
     p->code[0] = 0xA0000000;
-    p->code[1] = *(int*)&rect->x;
-    p->code[2] = *(int*)&rect->w;
+    p->code[1] = PSYZ_GP0_PAIR(rect->x, rect->y);
+    p->code[2] = PSYZ_GP0_PAIR(rect->w, rect->h);
     p->code[len - 1] = 0x01000000;
 }
 

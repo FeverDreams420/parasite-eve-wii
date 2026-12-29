@@ -1299,50 +1299,61 @@ void SetFarColor(long rfc, long gfc, long bfc) {
 
 void SetFogNear(long a, long h) { NOT_IMPLEMENTED; }
 
-void Psyz_GteLdRgb(CVECTOR* v) { *(unsigned int*)&RGBC = *(unsigned int*)v; }
-void Psyz_GteStRgb(CVECTOR* v) { *(unsigned int*)v = RGB2; }
+// A CVECTOR is r, g, b, code in memory; the registers hold r in the low byte.
+static unsigned int PackColor(const CVECTOR* v) {
+    return v->r | v->g << 8 | v->b << 16 | (unsigned int)v->cd << 24;
+}
+static void UnpackColor(CVECTOR* v, unsigned int word) {
+    v->r = (u8)word;
+    v->g = (u8)(word >> 8);
+    v->b = (u8)(word >> 16);
+    v->cd = (u8)(word >> 24);
+}
+
+void Psyz_GteLdRgb(CVECTOR* v) { RGBC = *v; }
+void Psyz_GteStRgb(CVECTOR* v) { UnpackColor(v, RGB2); }
 
 void Psyz_GteLdRgb3(CVECTOR* v0, CVECTOR* v1, CVECTOR* v2) {
-    RGB0 = *(unsigned int*)v0;
-    RGB1 = *(unsigned int*)v1;
-    RGB2 = *(unsigned int*)v2;
-    *(unsigned int*)&RGBC = RGB2;
+    RGB0 = PackColor(v0);
+    RGB1 = PackColor(v1);
+    RGB2 = PackColor(v2);
+    UnpackColor(&RGBC, RGB2);
 }
 
 void Psyz_GteLdRgb3c(CVECTOR* v) { Psyz_GteLdRgb3(&v[0], &v[1], &v[2]); }
 
 void Psyz_GteStRgb3(CVECTOR* v0, CVECTOR* v1, CVECTOR* v2) {
-    *(unsigned int*)v0 = RGB0;
-    *(unsigned int*)v1 = RGB1;
-    *(unsigned int*)v2 = RGB2;
+    UnpackColor(v0, RGB0);
+    UnpackColor(v1, RGB1);
+    UnpackColor(v2, RGB2);
 }
 
 void Psyz_GteStRgb3G3(void* polyG3) {
     POLY_G3* poly = (POLY_G3*)polyG3;
-    *(unsigned int*)&poly->r0 = RGB0;
-    *(unsigned int*)&poly->r1 = RGB1;
-    *(unsigned int*)&poly->r2 = RGB2;
+    *PSYZ_GP0_WORD(poly->r0) = RGB0;
+    *PSYZ_GP0_WORD(poly->r1) = RGB1;
+    *PSYZ_GP0_WORD(poly->r2) = RGB2;
 }
 
 void Psyz_GteStRgb3Gt3(void* polyGt3) {
     POLY_GT3* poly = (POLY_GT3*)polyGt3;
-    *(unsigned int*)&poly->r0 = RGB0;
-    *(unsigned int*)&poly->r1 = RGB1;
-    *(unsigned int*)&poly->r2 = RGB2;
+    *PSYZ_GP0_WORD(poly->r0) = RGB0;
+    *PSYZ_GP0_WORD(poly->r1) = RGB1;
+    *PSYZ_GP0_WORD(poly->r2) = RGB2;
 }
 
 void Psyz_GteStRgb3G4(void* polyG4) {
     POLY_G4* poly = (POLY_G4*)polyG4;
-    *(unsigned int*)&poly->r0 = RGB0;
-    *(unsigned int*)&poly->r1 = RGB1;
-    *(unsigned int*)&poly->r2 = RGB2;
+    *PSYZ_GP0_WORD(poly->r0) = RGB0;
+    *PSYZ_GP0_WORD(poly->r1) = RGB1;
+    *PSYZ_GP0_WORD(poly->r2) = RGB2;
 }
 
 void Psyz_GteStRgb3Gt4(void* polyGt4) {
     POLY_GT4* poly = (POLY_GT4*)polyGt4;
-    *(unsigned int*)&poly->r0 = RGB0;
-    *(unsigned int*)&poly->r1 = RGB1;
-    *(unsigned int*)&poly->r2 = RGB2;
+    *PSYZ_GP0_WORD(poly->r0) = RGB0;
+    *PSYZ_GP0_WORD(poly->r1) = RGB1;
+    *PSYZ_GP0_WORD(poly->r2) = RGB2;
 }
 
 void Psyz_GteLdDp(long p) { IR0 = (short)p; }
@@ -1825,9 +1836,13 @@ typedef struct {
     float x, y, w;
 } PgxpSxyEntry;
 
+#ifdef __wii__
+#define PGXP_ADDR_SETS 1u // geometry correction is never on: no 16 MB cache
+#else
 #define PGXP_ADDR_SETS                                                         \
     65536u /* PC-side skins: ~250k vertex/packet addresses a frame (was 8192)  \
             */
+#endif
 #define PGXP_ADDR_WAYS 8u
 #define PGXP_SXY_SETS 4096u
 #define PGXP_SXY_WAYS 2u
@@ -2568,7 +2583,7 @@ static inline int far_color_diff(int fc, int in, int shift, int idx) {
         RGB0 = RGB1;                                                           \
         RGB1 = RGB2;                                                           \
         RGB2 = (unsigned)cf_r | ((unsigned)cf_g << 8) |                        \
-               ((unsigned)cf_b << 16) | (*(unsigned int*)&RGBC & 0xFF000000u); \
+               ((unsigned)cf_b << 16) | ((unsigned)RGBC.cd << 24); \
     } while (0)
 
 // Light transform: MAC/IR = L1 * v. Color matrix: MAC/IR = L2 * IR + BK.
@@ -3405,7 +3420,7 @@ unsigned int Psyz_GteDataRead(unsigned idx) {
     case 5:
         return (unsigned int)(int)V2.vz;
     case 6:
-        return *(unsigned int*)&RGBC;
+        return PackColor(&RGBC);
     case 7:
         return (unsigned int)OTZ;
     case 8:
@@ -3499,7 +3514,7 @@ void Psyz_GteDataWrite(unsigned idx, unsigned int v) {
         V2.vz = (short)(v & 0xFFFF);
         break;
     case 6:
-        *(unsigned int*)&RGBC = v;
+        UnpackColor(&RGBC, v);
         break;
     case 7:
         OTZ = (u16)(v & 0xFFFF);

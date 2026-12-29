@@ -307,6 +307,22 @@ elseif(PSP)
         list(APPEND PSYZ_LIBS pspprof)
         set(PSYZ_PSP_PROFILE_CFLAGS -pg)
     endif()
+elseif(NINTENDO_WII)
+    # libogc through devkitPro's Wii toolchain; there is no SDL.
+    list(APPEND PSYZ_SOURCES
+        src/platform/plat_unix.c
+        src/psyz/psyz_spu.c
+        src/wii/wii_os.c
+        src/wii/wii_log.c
+        src/wii/wii_play_log.c
+        src/wii/wii_gpu.c
+        src/wii/wii_raster.c
+        src/wii/wii_video.c
+        src/wii/wii_gpu_extras.c
+        src/wii/wii_audio.c
+        src/wii/wii_audio_out.c
+        src/wii/wii_input.c)
+    list(APPEND PSYZ_LIBS fat wiiuse bte)
 else()
     list(APPEND PSYZ_SOURCES src/platform/plat_unix.c)
     list(APPEND PSYZ_SOURCES src/platform/sdl3_log.c)
@@ -324,11 +340,11 @@ else()
     endif()
 endif()
 
-if(NOT PSP AND NOT EMSCRIPTEN AND PSYZ_RENDERER STREQUAL "sdl3_gpu")
+if(NOT PSP AND NOT NINTENDO_WII AND NOT EMSCRIPTEN AND PSYZ_RENDERER STREQUAL "sdl3_gpu")
     list(APPEND PSYZ_SOURCES src/platform/sdl3_software.c)
 endif()
 
-if(NOT PSP AND PSYZ_RENDERER STREQUAL "sdl3_gpu")
+if(NOT PSP AND NOT NINTENDO_WII AND PSYZ_RENDERER STREQUAL "sdl3_gpu")
     include(FetchContent)
     foreach(tool CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO WEBPMUX EXTRAS ANIM_UTILS)
         set(WEBP_BUILD_${tool} OFF CACHE BOOL "" FORCE)

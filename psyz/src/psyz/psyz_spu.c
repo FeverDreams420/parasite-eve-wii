@@ -13,7 +13,14 @@ _Static_assert(
 #define N_CHANNELS 2                      // stereo interleaved
 #define CD_RING_FRAMES 4096               // must be power of 2
 #define CD_RING_MASK (CD_RING_FRAMES - 1) // ring wrapper
-#define CD_RING_LOW_WATER 1024            // refill when short of N frames
+#ifdef __wii__
+// Reading an SD card is slow: keep the ring full, a little at a time.
+#define CD_RING_LOW_WATER 3584
+#define CD_RING_REFILL 512
+#else
+#define CD_RING_LOW_WATER 1024 // refill when short of N frames
+#define CD_RING_REFILL CD_RING_FRAMES
+#endif
 
 // Full SPU state
 static struct {
@@ -213,7 +220,8 @@ unsigned short Psyz_SpuRead(unsigned int reg_offset) {
 static void write_capture(unsigned int idx, short val) {
     unsigned int addr = (idx * 0x400) | spu.capture_pos;
     if (addr < PSYZ_SPU_RAM_SIZE) {
-        *(short*)&spu.ram[addr] = val;
+        spu.ram[addr] = (u8)val;
+        spu.ram[addr + 1] = (u8)((u16)val >> 8);
     }
 }
 
@@ -398,6 +406,8 @@ static void spu_tick(short* out) {
         size_t chunk = CD_RING_FRAMES - write_pos;
         if (chunk > space)
             chunk = space;
+        if (chunk > CD_RING_REFILL)
+            chunk = CD_RING_REFILL;
         size_t got = Psyz_CdPullSamples(&spu.cd_ring[write_pos * 2], chunk);
         spu.cd_ring_count += got;
     }

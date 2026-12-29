@@ -286,9 +286,9 @@ int MoveImage(RECT* rect, int x, int y) {
 #else
 #define MOVE_IMAGE_DATA_INDEX 2
 #endif
-    move_image[MOVE_IMAGE_DATA_INDEX + 0] = *(int*)&rect->x;
+    move_image[MOVE_IMAGE_DATA_INDEX + 0] = PSYZ_GP0_PAIR(rect->x, rect->y);
     move_image[MOVE_IMAGE_DATA_INDEX + 1] = y << 0x10 | (u16)x;
-    move_image[MOVE_IMAGE_DATA_INDEX + 2] = *(int*)&rect->w;
+    move_image[MOVE_IMAGE_DATA_INDEX + 2] = PSYZ_GP0_PAIR(rect->w, rect->h);
 #undef MOVE_IMAGE_DATA_INDEX
     return D_800B8920->addque2((int (*)(u_long, u_long))D_800B8920->cwc,
                                (u_long)move_image, sizeof(move_image), 0);
@@ -331,7 +331,7 @@ OT_TYPE* ClearOTagR(OT_TYPE* ot, int n) {
 void DrawPrim(void* p) {
     int len = getlen(p);
     D_800B8920->sync(0);
-    D_800B8920->cwb((u32*)&((P_TAG*)p)->r0, len);
+    D_800B8920->cwb((u32*)((DR_ENV*)p)->code, len);
 }
 
 void DrawOTag(OT_TYPE* p) {
@@ -548,8 +548,8 @@ void SetDrawEnv(DR_ENV* dr_env, DRAWENV* env) {
         rect.x -= env->ofs[0];
         rect.y -= env->ofs[1];
         PUSH_CODE = 0x60000000 | (env->b0 << 16) | (env->g0 << 8) | env->r0;
-        PUSH_CODE = *(u32*)&rect.x;
-        PUSH_CODE = *(u32*)&rect.w;
+        PUSH_CODE = PSYZ_GP0_PAIR(rect.x, rect.y);
+        PUSH_CODE = PSYZ_GP0_PAIR(rect.w, rect.h);
         rect.x += env->ofs[0];
         rect.y += env->ofs[1];
     }
@@ -606,14 +606,14 @@ void SetDrawEnv2(DR_ENV* dr_env, DRAWENV* env) {
             rect.x -= env->ofs[0];
             rect.y -= env->ofs[1];
             PUSH_CODE = 0x60000000 | (env->b0 << 16) | (env->g0 << 8) | env->r0;
-            PUSH_CODE = *(u32*)&rect.x;
-            PUSH_CODE = *(u32*)&rect.w;
+            PUSH_CODE = PSYZ_GP0_PAIR(rect.x, rect.y);
+            PUSH_CODE = PSYZ_GP0_PAIR(rect.w, rect.h);
             rect.x += env->ofs[0];
             rect.y += env->ofs[1];
         } else {
             PUSH_CODE = 0x02000000 | (env->b0 << 16) | (env->g0 << 8) | env->r0;
-            PUSH_CODE = *(u32*)&rect.x;
-            PUSH_CODE = *(u32*)&rect.w;
+            PUSH_CODE = PSYZ_GP0_PAIR(rect.x, rect.y);
+            PUSH_CODE = PSYZ_GP0_PAIR(rect.w, rect.h);
         }
     }
     setlen(dr, len - 1);
@@ -718,8 +718,8 @@ int _clr(RECT* rect, u32 color) {
         D_800E8640.code[4] =
             0xE1000000 | *GPU_STATUS & 0x7FF | (color >> 0x1F) << 10;
         D_800E8640.code[5] = CMD_MONOCHROME_RECTANGLE(color);
-        D_800E8640.code[6] = *(s32*)&rect->x;
-        D_800E8640.code[7] = *(s32*)&rect->w;
+        D_800E8640.code[6] = PSYZ_GP0_PAIR(rect->x, rect->y);
+        D_800E8640.code[7] = PSYZ_GP0_PAIR(rect->w, rect->h);
         D_800E8640.code[8] = 0xFFFFFF | 0x03000000;
         D_800E8640.code[9] =
             _param(3) | 0xE3000000; // set drawing area top left
@@ -733,8 +733,8 @@ int _clr(RECT* rect, u32 color) {
         D_800E8640.code[1] =
             0xE1000000 | *GPU_STATUS & 0x7FF | (color >> 0x1F) << 10;
         D_800E8640.code[2] = CMD_FILL_RECTANGLE_IN_VRAM(color);
-        D_800E8640.code[3] = *(s32*)&rect->x;
-        D_800E8640.code[4] = *(s32*)&rect->w;
+        D_800E8640.code[3] = PSYZ_GP0_PAIR(rect->x, rect->y);
+        D_800E8640.code[4] = PSYZ_GP0_PAIR(rect->w, rect->h);
     }
     _cwc((u_long*)&D_800E8640);
     return 0;
@@ -766,8 +766,8 @@ int _dws(RECT* rect, u_long* data) {
     *GPU_STATUS = STATUS_READY_TO_RECEIVE_CMD;
     *GPU_DATA = CMD_CLEAR_CACHE;
     *GPU_DATA = var_s4 ? 0xB0000000 : CMD_COPY_CPU_TO_VRAM;
-    *GPU_DATA = *(s32*)&rect->x;
-    *GPU_DATA = *(s32*)&rect->w;
+    *GPU_DATA = PSYZ_GP0_PAIR(rect->x, rect->y);
+    *GPU_DATA = PSYZ_GP0_PAIR(rect->w, rect->h);
 
     while (var_s0--) {
         *GPU_DATA = *data++;
@@ -806,8 +806,8 @@ int _drs(RECT* rect, u_long* data) {
     *GPU_STATUS = STATUS_READY_TO_RECEIVE_CMD;
     *GPU_DATA = CMD_CLEAR_CACHE;
     *GPU_DATA = CMD_COPY_VRAM_TO_CPU;
-    *GPU_DATA = *(s32*)&rect->x;
-    *GPU_DATA = *(s32*)&rect->w;
+    *GPU_DATA = PSYZ_GP0_PAIR(rect->x, rect->y);
+    *GPU_DATA = PSYZ_GP0_PAIR(rect->w, rect->h);
 
     while (!(*GPU_STATUS & STATUS_READY_TO_SEND_VRAM_TO_CPU)) {
         if (get_alarm()) {
